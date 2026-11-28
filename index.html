@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007872">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="דאנס הרצליה">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23007872'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%F0%9F%92%83%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D7%93%D7%90%D7%A0%D7%A1%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%94%22%2C%22short_name%22%3A%22%D7%93%D7%90%D7%A0%D7%A1%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%94%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22dir%22%3A%22rtl%22%2C%22lang%22%3A%22he%22%2C%22background_color%22%3A%22%23f3f8f7%22%2C%22theme_color%22%3A%22%23007872%22%7D">
 <title>דאנס הרצליה</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -164,7 +170,7 @@ function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+
 (function(){var off=0;for(var i=0;i<13;i++){if(i===3)off=7;CYR.push({from:iso(new Date(2026,10,29+28*i+off)),to:iso(new Date(2026,10,29+28*i+off+27))})}})();
 function buildCYS(){CYS=CYR.map(function(r){return[pd(r.from),pd(r.to)]})}
 buildCYS();
-try{var cf=JSON.parse(localStorage.getItem("dh-cfg2")||"null");if(cf){CYR=cf.r||CYR;CL=cf.c||[];XC=cf.x||[];MK=cf.m||[];EVS=cf.e||[];buildCYS()}}catch(e){}
+// Config is loaded directly from Supabase
 function saveCfg(){try{localStorage.setItem("dh-cfg2",JSON.stringify({r:CYR,c:CL,x:XC,m:MK,e:EVS}))}catch(e){}}
 function gapDays(j){return Math.round((CYS[j][0]-CYS[j-1][1])/86400000)-1}
 function fd(d){return d.getDate()+"."+(d.getMonth()+1)}
@@ -173,15 +179,7 @@ var reg={},prof={},V={},tab="sched",day=0,pick=null,prole="",inst="c0";
 var U={},cur="";
 var SESS_DAYS=30;
 function saveSess(p){try{localStorage.setItem("dh-sess",JSON.stringify({p:p,exp:Date.now()+SESS_DAYS*864e5}))}catch(e){}}
-try{
-  U=JSON.parse(localStorage.getItem("dh-users")||"{}");
-  var rawSess=localStorage.getItem("dh-sess")||"";
-  if(rawSess&&rawSess[0]==="{"){
-    var sObj=JSON.parse(rawSess);
-    if(sObj.p&&sObj.exp>Date.now()&&U[sObj.p]){cur=sObj.p;saveSess(cur)}
-    else{localStorage.removeItem("dh-sess")}
-  }else if(rawSess&&U[rawSess]){cur=rawSess;saveSess(cur)}
-}catch(e){}
+// Users & sessions are managed by Supabase Auth
 if(cur&&U[cur]){reg=U[cur].reg=U[cur].reg||{};prof=U[cur].prof=U[cur].prof||{}}else cur="";
 var g=new Date().getDay();if(g<5)day=g;
 // ===== Supabase Real Database Client (Phase A: Auth, Members, Courses, Enrollments, Roles) =====
@@ -393,7 +391,7 @@ function authHtml(){
   if(A.step==="code")return '<h2>אימות טלפון</h2><div class="note">שלחנו קוד ב-SMS למספר '+esc(A.phone)+'. בהדגמה הקוד הוא 1234.</div>'+inp("code","קוד אימות","text",f.code)+e+'<button class="go" style="width:100%" data-acode="1">אישור</button>';
   if(A.mode==="login"){
     var sl=welcome()+'<h2>כניסה</h2>'+n+methodToggle();
-    if(A.method==="email")sl+=inp("email","אימייל","email",f.email,"name@example.com")+inp("pass","סיסמה","password",f.pass)+e+'<button class="go" style="width:100%" data-alogin="1">כניסה</button>';
+    if(A.method==="email")sl+=inp("email","אימייל","email",f.email,"name@example.com")+inp("pass","סיסמה","password",f.pass)+e+'<button class="go" style="width:100%" data-alogin="1">כניסה</button><div style="text-align:center;margin-top:8px"><button class="go in" style="font-size:13px;padding:6px 12px" data-areset="1">שכחתי סיסמה</button></div>';
     else sl+=inp("phone","טלפון נייד","tel",f.phone,"05X-XXXXXXX")+e+'<button class="go" style="width:100%" data-alogin="1">שליחת קוד</button>';
     return sl+'<p class="meta" style="text-align:center">עדיין לא רשום/ה? <button class="go in" data-amode="reg">רישום</button></p>';
   }
@@ -476,7 +474,18 @@ function trialHtml(c){
   if(t)return '<div class="note">השתמשת בשיעור הניסיון שלך ב'+c.style+' ('+t.label+'). כדי להמשיך לרקוד בסגנון הזה יש להירשם לקורס מלא (מחזור של 4 שיעורים לפחות).</div>';
   var d=nextTrial(c);if(!d)return "";
   return '<div class="note">🎁 שיעור ניסיון חינם ב'+c.style+': יום '+DAYS[c.day]+' '+fd(d)+'. שיעורי הניסיון מתקיימים בשבוע הראשון של כל מחזור, פעם אחת לכל סגנון.</div>'+levelWarn(c)+'<button class="go in" style="width:100%;margin-bottom:8px" data-trial="'+c.id+'">הרשמה לשיעור ניסיון חינם</button>'}
-function doTrial(id){var c=cl(id),d=nextTrial(c);if(!d||!U[cur])return;U[cur].trials=U[cur].trials||{};U[cur].trials[c.k]={cid:c.id,label:"יום "+DAYS[c.day]+" "+fd(d)+" ב-"+c.h+":00"+(c.level&&c.level!=="רמה 1"?" · לוודא התאמה מול "+tchr(c):"")};save();closeSheet();render();toast(c.level&&c.level!=="רמה 1"?"נרשמת. ב"+c.level+" כדאי לוודא התאמה מול "+tchr(c):"נרשמת לשיעור ניסיון חינם")}
+async function doTrial(id){
+  var c=cl(id),d=nextTrial(c);if(!d||!U[cur])return;
+  if(sbClient&&myMember&&c.dbId){
+    var rKey=c.k==="ld"?"both":(ROLE_TO_DB[rolef(c.k)||prole]||"both");
+    var res=await sbClient.rpc("register_trial_for_course",{p_course_id:c.dbId,p_role:rKey});
+    if(res.error){toast("שגיאה ברישום לניסיון: "+res.error.message);return}
+  }
+  U[cur].trials=U[cur].trials||{};
+  U[cur].trials[c.k]={cid:c.id,label:"יום "+DAYS[c.day]+" "+fd(d)+" ב-"+c.h+":00"+(c.level&&c.level!=="רמה 1"?" · לוודא התאמה מול "+tchr(c):"")};
+  save();closeSheet();render();
+  toast(c.level&&c.level!=="רמה 1"?"נרשמת. ב"+c.level+" כדאי לוודא התאמה מול "+tchr(c):"נרשמת לשיעור ניסיון חינם");
+}
 function pd(x){var a=x.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
 function isClosed(d){return CL.some(function(z){var b=pd(z.to);b.setHours(23,59,59);return d>=pd(z.from)&&d<=b})}
 function nextTrial(c){var t=new Date(),best=null;for(var i=0;i<13;i++){for(var k=0;k<7;k++){var d=new Date(CYS[i][0].getFullYear(),CYS[i][0].getMonth(),CYS[i][0].getDate()+k);if(d>t&&d.getDay()===c.day&&!isClosed(d)&&!isCancelled(c,d)&&(!best||d<best))best=d}}return best}
@@ -522,8 +531,8 @@ async function czAdd(){
   CL.push({id:newId,from:CZ.from,to:to,r:CZ.r||"חג"});CL.sort(function(a,b){return pd(a.from)-pd(b.from)});
   CZ.from="";CZ.to="";CZ.err="";saveCfg();render();toast("הסגירה נשמרה במסד הנתונים")}
 async function czDel(i){if(!isAdmin())return;var z=CL[i];if(sbClient&&z&&z.id){var dRes=await sbClient.from("closures").delete().eq("id",z.id);if(dRes.error){toast("שגיאה במחיקה: "+dRes.error.message);return}}CL.splice(i,1);saveCfg();render();toast("הסגירה נמחקה")}
-function xAdd(){
-  if(me!=="rina")return;var c=cl(XF.cid);
+async function xAdd(){
+  if(!isAdmin())return;var c=cl(XF.cid);
   if(!XF.d){XF.err="יש לבחור תאריך";return render()}
   var d=pd(XF.d);
   if(d.getDay()!==c.day)XF.err="השיעור הזה מתקיים ביום "+DAYS[c.day];
@@ -531,8 +540,14 @@ function xAdd(){
   else if(isCancelled(c,d))XF.err="השיעור כבר בוטל בתאריך הזה";
   else XF.err="";
   if(XF.err)return render();
-  XC.push({cid:c.id,d:XF.d,r:XF.r});XC.sort(function(a,b){return pd(a.d)-pd(b.d)});XF.d="";saveCfg();render();toast("השיעור בוטל. הרשומים יקבלו הודעה")}
-function xDel(i){if(me!=="rina")return;XC.splice(i,1);saveCfg();render();toast("הביטול הוסר")}
+  var sid=null;
+  if(sbClient&&c.dbId){
+    var res=await sbClient.rpc("admin_cancel_session",{p_course_id:c.dbId,p_date:XF.d,p_reason:XF.r});
+    if(res.error){XF.err="שגיאה בביטול: "+res.error.message;return render()}
+    sid=res.data;
+  }
+  XC.push({dbId:sid,cid:c.id,d:XF.d,r:XF.r});XC.sort(function(a,b){return pd(a.d)-pd(b.d)});XF.d="";render();toast("השיעור בוטל ונשמר")}
+async function xDel(i){if(!isAdmin())return;var x=XC[i];if(sbClient&&x&&x.dbId){var r=await sbClient.rpc("admin_restore_session",{p_session_id:x.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}XC.splice(i,1);render();toast("הביטול הוסר")}
 function mconf(m){
   if(!m.d)return "יש לבחור תאריך";var d=pd(m.d);
   if(isClosed(d))return "התאריך הזה סגור (חג או חופשה)";
@@ -542,10 +557,16 @@ function mconf(m){
   if(C.some(function(c){return c.day===d.getDay()&&c.h===m.h&&tids(c).indexOf(m.t)>-1&&!isCancelled(c,d)}))return "המדריך מלמד שיעור קבוצתי בשעה הזו";
   if(MK.some(function(x){return x.d===m.d&&x.h===m.h&&(x.hall===m.hall||x.t===m.t)}))return "כבר קיים שיעור השלמה באותה שעה באותו אולם או עם אותו מדריך";
   return ""}
-function mAdd(){
-  if(me!=="rina")return;var e=mconf(MF);if(e){MF.err=e;return render()}
-  MK.push({cid:MF.cid,d:MF.d,h:MF.h,hall:MF.hall,t:MF.t});MK.sort(function(a,b){return pd(a.d)-pd(b.d)});MF.d="";MF.err="";saveCfg();render();toast("שיעור ההשלמה נקבע. הרשומים יקבלו הודעה")}
-function mDel(i){if(me!=="rina")return;MK.splice(i,1);saveCfg();render();toast("שיעור ההשלמה נמחק")}
+async function mAdd(){
+  if(!isAdmin())return;var e=mconf(MF);if(e){MF.err=e;return render()}
+  var c=cl(MF.cid),sid=null,tid=staffById[MF.t]?staffById[MF.t].id:(myMember&&myMember.id);
+  if(sbClient&&c&&c.dbId&&tid){
+    var res=await sbClient.rpc("admin_create_makeup",{p_course_id:c.dbId,p_date:MF.d,p_hour:MF.h,p_hall_name:HN[MF.hall],p_teacher_id:tid});
+    if(res.error){MF.err="שגיאה: "+res.error.message;return render()}
+    sid=res.data;
+  }
+  MK.push({dbId:sid,cid:MF.cid,d:MF.d,h:MF.h,hall:MF.hall,t:MF.t});MK.sort(function(a,b){return pd(a.d)-pd(b.d)});MF.d="";MF.err="";render();toast("שיעור ההשלמה נקבע ונשמר")}
+async function mDel(i){if(!isAdmin())return;var m=MK[i];if(sbClient&&m&&m.dbId){var r=await sbClient.rpc("admin_delete_makeup",{p_session_id:m.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}MK.splice(i,1);render();toast("שיעור ההשלמה נמחק")}
 function mFill(v){var a=v.split("|");MF.cid=a[0];MF.t=tids(cl(a[0]))[0];MF.h=cl(a[0]).h;MF.d="";MF.err="";render();toast("בחר/י תאריך ושעה לשיעור ההשלמה")}
 function changesNote(){
   var t0=new Date(new Date().setHours(0,0,0,0)),h="";
@@ -717,14 +738,26 @@ function evSet(id,val){
   if(!EVF)return;var m=/^vt_(\d+)_([ftp])$/.exec(id);
   if(m){var t=EVF.tiers[+m[1]];if(t)t[{f:"from",t:"to",p:"price"}[m[2]]]=m[2]==="p"?val:val;return}
   var k=id.slice(2);EVF[k]=(k==="h"||k==="e")?+val:val}
-function evSave(){
-  if(me!=="rina"||!EVF)return;var e=evValidate(EVF);if(e){EVF.err=e;return render()}
+async function evSave(){
+  if(!isAdmin()||!EVF)return;var e=evValidate(EVF);if(e){EVF.err=e;return render()}
   var f=EVF,o=f.id?EVS.filter(function(x){return x.id===f.id})[0]:null,changed=false;
-  if(!o){o={id:"e"+Date.now(),invited:0,regs:{}};EVS.push(o)}else changed=!!o.invited&&(o.date!==f.date||o.h!==f.h||o.e!==f.e||o.venue!==f.venue||o.place!==f.place);
-  o.title=f.title.trim();o.date=f.date;o.h=+f.h;o.e=+f.e;o.venue=f.venue;o.place=(f.place||"").trim();o.teachers=f.teachers.slice();o.guests=(f.guests||"").trim();o.rem=f.rem.slice().sort(function(a,b){return b-a});
-  o.tiers=f.tiers.map(function(t){return{from:t.from,to:t.to,price:+t.price}});f.id=o.id;f.err="";saveCfg();render();toast(changed?"האירוע נשמר. הנרשמים יקבלו הודעה על השינוי":"האירוע נשמר")}
-function evInvite(id){var v=EVS.filter(function(x){return x.id===id})[0];if(me!=="rina"||!v)return;var n=Object.keys(U).length;v.invited=Date.now();saveCfg();render();toast(n?"ההזמנה נשלחה ל-"+n+" תלמידים":"ההזמנה פורסמה (אין עדיין תלמידים רשומים)")}
-function evDel(id){if(me!=="rina")return;var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;if(Object.keys(v.regs||{}).length){EVF.err="אי אפשר למחוק אירוע שיש בו נרשמים";return render()}EVS.splice(EVS.indexOf(v),1);EVF=null;saveCfg();render();toast("האירוע נמחק")}
+  var dbId=o&&o.dbId?o.dbId:null;
+  if(sbClient){
+    var tidsArr=f.teachers.map(function(k){return staffById[k]?staffById[k].id:null}).filter(Boolean);
+    var res=await sbClient.rpc("admin_save_event",{
+      p_id:dbId,p_title:f.title.trim(),p_date:f.date,p_start_h:+f.h,p_end_h:+f.e,
+      p_venue:f.venue,p_place:(f.place||"").trim(),p_teacher_ids:tidsArr,
+      p_guests:(f.guests||"").trim(),p_reminders:f.rem,
+      p_tiers:f.tiers.map(function(t){return{from:t.from,to:t.to,price:+t.price}})
+    });
+    if(res.error){EVF.err="שגיאה בשמירת האירוע: "+res.error.message;return render()}
+    dbId=res.data;
+  }
+  if(!o){o={id:"e"+(dbId||Date.now()),dbId:dbId,invited:0,regs:{}};EVS.push(o)}else changed=!!o.invited&&(o.date!==f.date||o.h!==f.h||o.e!==f.e||o.venue!==f.venue||o.place!==f.place);
+  o.dbId=dbId;o.title=f.title.trim();o.date=f.date;o.h=+f.h;o.e=+f.e;o.venue=f.venue;o.place=(f.place||"").trim();o.teachers=f.teachers.slice();o.guests=(f.guests||"").trim();o.rem=f.rem.slice().sort(function(a,b){return b-a});
+  o.tiers=f.tiers.map(function(t){return{from:t.from,to:t.to,price:+t.price}});f.id=o.id;f.err="";render();toast(changed?"האירוע נשמר ועודכן":"האירוע נשמר במסד הנתונים")}
+async function evInvite(id){var v=EVS.filter(function(x){return x.id===id})[0];if(!isAdmin()||!v)return;if(sbClient&&v.dbId){var r=await sbClient.rpc("send_event_invitation",{p_event:v.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}var n=Object.keys(U).length;v.invited=Date.now();render();toast(n?"ההזמנה פורסמה ונשלחה ל-"+n+" תלמידים":"ההזמנה פורסמה")}
+async function evDel(id){if(!isAdmin())return;var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;if(Object.keys(v.regs||{}).length){EVF.err="אי אפשר למחוק אירוע שיש בו נרשמים";return render()}if(sbClient&&v.dbId){var r=await sbClient.from("events").delete().eq("id",v.dbId);if(r.error){EVF.err="שגיאה במחיקה: "+r.error.message;return render()}}EVS.splice(EVS.indexOf(v),1);EVF=null;render();toast("האירוע נמחק")}
 function evAuto(){
   if(!EVF||!EVF.date){EVF.err="יש לבחור תאריך אירוע לפני יצירת מדרגות";return render()}
   var b=+EVF.base;if(!(b>0)){EVF.err="יש להזין מחיר בסיס";return render()}
@@ -736,11 +769,15 @@ function evDemo(){
   EVS.push({id:"e"+Date.now(),title:"ערב מסיבה (אירוע לדוגמה)",date:k,h:20,e:23,venue:"large",place:"",teachers:["rina","shiran"],guests:"מדריכים אורחים לדוגמה",rem:[14,7,3,1,0],invited:0,regs:{},
     tiers:[{from:iso(addDays(D,-30)),to:iso(addDays(D,-15)),price:90},{from:iso(addDays(D,-14)),to:iso(addDays(D,-4)),price:110},{from:iso(addDays(D,-3)),to:iso(addDays(D,-1)),price:130},{from:k,to:k,price:150}]});
   saveCfg();render();toast("נוסף אירוע לדוגמה")}
-function evReg(id){
+async function evReg(id){
   var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;
   if(!cur){goAuth("login","כדי להירשם לאירוע יש להתחבר או להירשם");return}
   var pr=priceAt(v);if(!pr){toast("ההרשמה לאירוע לא פתוחה כעת");return}
-  v.regs=v.regs||{};if(v.regs[cur])return;v.regs[cur]={p:pr.p,at:iso(today0()),tier:pr.i};saveCfg();render();toast("נרשמת לאירוע. חיוב נפרד של "+pr.p+" ₪ (בהדגמה התשלום מדומה)")}
+  if(sbClient&&v.dbId){
+    var r=await sbClient.rpc("register_event_simple",{p_event:v.dbId});
+    if(r.error){toast("שגיאה בהרשמה לאירוע: "+r.error.message);return}
+  }
+  v.regs=v.regs||{};if(v.regs[cur])return;v.regs[cur]={p:pr.p,at:iso(today0()),tier:pr.i};render();toast("נרשמת לאירוע ("+pr.p+" ₪)")}
 function evBox(v){
   var d=pd(v.date),reg=cur&&v.regs&&v.regs[cur],pr=priceAt(v),s='<div class="box" style="border-inline-start:5px solid #b8336a"><b>🎉 '+esc(v.title)+'</b><div class="meta">'+DAYS[d.getDay()]+' '+fd(d)+' · '+v.h+':00–'+v.e+':00 · '+esc(evWhere(v))+'</div><div class="meta">'+esc(evPeople(v))+'</div>';
   if(reg)s+='<div class="note" style="margin:8px 0 4px">נרשמת לאירוע. חויבת '+reg.p+' ₪</div>';
@@ -1009,6 +1046,7 @@ document.addEventListener("click",function(e){
   else if(D.amethod){A.method=D.amethod;A.step="form";A.err="";render()}
   else if(D.areg){areg()}
   else if(D.alogin){alogin()}
+  else if(D.areset){areset()}
   else if(D.acode){acode()}
   else if(D.trial){doTrial(D.trial)}
   else if(D.phall){pf.hall=D.phall;pf.err="";render()}
@@ -1020,7 +1058,7 @@ document.addEventListener("click",function(e){
   else if(D.c){if(!cur)goAuth("login","כדי להירשם לקורס יש להתחבר או להירשם");else openSheet(cl(D.c))}
   else if(D.x){doUnenroll(D.x)}
   else if(D.pre){pre=+D.pre;render()}
-  else if(D.cf){var a=D.cf.split("|");reg[a[1]].conf=reg[a[1]].conf===a[0]?"":a[0];save();render();toast(a[0]==="y"?"אישרת הגעה":"עדכנת שלא תגיע/י")}
+  else if(D.cf){doConfirm(D.cf)}
   else if(D.pr){var a=D.pr.split("|");prof[a[0]]=prof[a[0]]||{};prof[a[0]].role=a[1];save();syncStyleRole(a[0]);render()}
   else if(D.r){prole=D.r;[].forEach.call(document.querySelectorAll("#chips button"),function(b){b.setAttribute("aria-pressed",b===t)});$("ok").disabled=false}
   else if(D.req){var c=cl(D.req),r=roster(c);V[c.id]={need:r.need,got:0,vr:r.lack};render();toast("הבקשה נשלחה למתנדבים")}
@@ -1111,7 +1149,65 @@ async function syncAvail(wd,presetIdx){
   }
 }
 
-sbLoad(function(){render()});
+
+async function areset(){
+  var em=(A.f.email||"").trim().toLowerCase();
+  if(!em||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){A.err="הזן/י את כתובת האימייל שלך למעלה ואז לחץ/י על שכחתי סיסמה";return render()}
+  if(!sbClient)return;
+  var r=await sbClient.auth.resetPasswordForEmail(em,{redirectTo:window.location.href});
+  if(r.error){A.err="שגיאה בשליחת מייל איפוס: "+r.error.message;return render()}
+  A.err="";A.note="שלחנו קישור לאיפוס סיסמה לכתובת "+em;render();
+}
+async function doConfirm(val){
+  var a=val.split("|"),cid=a[1],next=reg[cid].conf===a[0]?"":a[0],c=cl(cid);
+  if(sbClient&&myMember&&c&&c.dbId){
+    var pConf=next==="y"?"yes":(next==="n"?"no":"pending");
+    var r=await sbClient.rpc("set_my_attendance",{p_course_id:c.dbId,p_conf:pConf});
+    if(r.error){toast("שגיאה בשמירת אישור הגעה: "+r.error.message);return}
+  }
+  reg[cid].conf=next;render();toast(next==="y"?"אישרת הגעה":(next==="n"?"עדכנת שלא תגיע/י":"האישור בוטל"));
+}
+async function sbLoadEventsAndSessions(){
+  if(!sbClient)return;
+  try{
+    var [sRes,evRes,etRes,erRes,egRes,etcrRes]=await Promise.all([
+      sbClient.from("sessions").select("*").or("status.eq.cancelled,kind.eq.makeup"),
+      sbClient.from("events").select("*").order("id"),
+      sbClient.from("event_price_tiers").select("*").order("starts_on"),
+      sbClient.from("event_registrations").select("*"),
+      sbClient.from("event_guests").select("*"),
+      sbClient.from("event_teachers").select("*")
+    ]);
+    XC=[];MK=[];
+    (sRes.data||[]).forEach(function(s){
+      var dt=new Date(s.starts_at),dStr=iso(dt);
+      if(s.kind==="makeup"&&s.status==="scheduled"){
+        MK.push({dbId:s.id,cid:"c"+s.course_id,d:dStr,h:dt.getHours(),hall:"large",t:me});
+      }else if(s.status==="cancelled"&&(!s.cancel_reason||s.cancel_reason.indexOf("closure:")!==0)){
+        XC.push({dbId:s.id,cid:"c"+s.course_id,d:dStr,r:s.cancel_note||s.cancel_reason||"בוטל"});
+      }
+    });
+    if(evRes.data){
+      var tiersByEv={},regsByEv={},guestsByEv={},tByEv={};
+      (etRes.data||[]).forEach(function(t){tiersByEv[t.event_id]=tiersByEv[t.event_id]||[];tiersByEv[t.event_id].push({from:t.starts_on,to:t.ends_on,price:Math.round(t.price/100)})});
+      (egRes.data||[]).forEach(function(g){guestsByEv[g.event_id]=guestsByEv[g.event_id]||[];guestsByEv[g.event_id].push(g.name)});
+      (etcrRes.data||[]).forEach(function(x){tByEv[x.event_id]=tByEv[x.event_id]||[];if(staffKeyById[x.teacher_id])tByEv[x.event_id].push(staffKeyById[x.teacher_id])});
+      (erRes.data||[]).forEach(function(r){
+        regsByEv[r.event_id]=regsByEv[r.event_id]||{};
+        var phoneKey=cur;
+        Object.keys(U).forEach(function(k){if(U[k].id===r.member_id)phoneKey=k});
+        regsByEv[r.event_id][phoneKey]={p:Math.round(r.price_paid/100),at:iso(new Date(r.registered_at)),tier:0};
+      });
+      EVS=evRes.data.map(function(v){
+        var m=/^\[?"?([^",]+)","?([^"\)]+)/.exec(v.during||"");
+        var ds=m?new Date(m[1]):new Date(),de=m?new Date(m[2]):new Date();
+        return{id:"e"+v.id,dbId:v.id,title:v.title,date:iso(ds),h:ds.getHours(),e:de.getHours()||23,venue:v.venue_kind==="external"?"ext":"large",place:v.place||"",teachers:tByEv[v.id]||[],guests:(guestsByEv[v.id]||[]).join(", "),rem:[7,3,1,0],invited:v.invited_at?new Date(v.invited_at).getTime():0,regs:regsByEv[v.id]||{},tiers:tiersByEv[v.id]||[]};
+      });
+    }
+  }catch(e){console.error("sbLoadEventsAndSessions error:",e)}
+}
+
+sbLoad(function(){sbLoadEventsAndSessions().then(function(){render()})});
 </script>
 </body>
 </html>
