@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דאנס הרצליה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--hd:#007872;--btn:#007872;--bg:#f3f8f7;--card:#fff;--ink:#16302e;--mute:#587270;--line:#d8e6e4;--soft:#e4f1ef;--warn:#a8481a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hd:#00524e;--btn:#0b8f88;--bg:#0e1a19;--card:#152524;--ink:#e5f1ef;--mute:#9bb4b1;--line:#29403e;--soft:#1a3331;--warn:#f0a070;color-scheme:dark}}
+:root[data-theme="dark"]{--hd:#00524e;--btn:#0b8f88;--bg:#0e1a19;--card:#152524;--ink:#e5f1ef;--mute:#9bb4b1;--line:#29403e;--soft:#1a3331;--warn:#f0a070;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;font-size:16px;line-height:1.5;padding-bottom:76px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hd);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--hd);color:#fff;padding:14px 18px 0}
+header h1{margin:0;font-size:24px;font-weight:800}
+header p{margin:0 0 10px;font-size:14px;opacity:.85}
+.days{display:flex;gap:4px;margin:0 -6px}
+.days button{flex:1;border:0;background:none;color:#fff;font:inherit;font-size:15px;padding:10px 0 9px;opacity:.7;border-bottom:3px solid transparent;cursor:pointer}
+.days button[aria-selected="true"]{opacity:1;font-weight:700;border-color:#fff}
+main{padding:16px 16px 8px;max-width:640px;margin:0 auto}
+h2{font-size:18px;margin:6px 0 10px}
+.note{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.cls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.time{font-size:22px;font-weight:800;color:var(--btn);min-width:58px;font-variant-numeric:tabular-nums}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:17px;line-height:1.3}
+.meta{font-size:13.5px;color:var(--mute)}
+.low{color:var(--warn);font-weight:500}
+.go{border:0;border-radius:999px;background:var(--btn);color:#fff;font:inherit;font-weight:500;font-size:14px;padding:9px 16px;cursor:pointer;white-space:nowrap}
+.go.in{background:var(--soft);color:var(--ink)}
+.go.wait{background:transparent;color:var(--btn);border:1.5px solid var(--btn)}
+.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;gap:8px;width:100%}
+.acts .go{flex:1}
+.acts .on{outline:2px solid var(--btn);outline-offset:1px}
+button:focus-visible,select:focus-visible{outline:3px solid #f2b13c;outline-offset:2px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:12}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-size:13.5px;padding:14px 0;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--btn);font-weight:700;box-shadow:inset 0 3px 0 var(--btn)}
+.seg,.chips{display:flex;gap:6px}
+.seg button,.chips button{flex:1;border:1.5px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;padding:8px 2px;border-radius:10px;cursor:pointer}
+.seg button[aria-pressed="true"],.chips button[aria-pressed="true"]{border-color:var(--btn);background:var(--soft);font-weight:700}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.box .p{font-size:28px;font-weight:800;color:var(--btn)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin:10px 0}
+.grid div{background:var(--soft);border-radius:10px;padding:8px 2px}
+.grid b{display:block;font-size:22px;font-weight:800}
+.grid span{font-size:12.5px;color:var(--mute)}
+select{width:100%;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:12px}
+label.v{display:inline-flex;align-items:center;gap:6px;margin-inline-end:14px;font-size:14px}
+.empty{text-align:center;color:var(--mute);padding:30px 12px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 2px;font-size:20px}
+.row{display:flex;gap:10px;margin-top:16px}
+.row .go{flex:1;padding:12px}
+.toast{position:fixed;bottom:90px;inset-inline:16px;margin:auto;max-width:360px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:10px;text-align:center;font-size:14.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+.regbtn{position:absolute;left:14px;top:14px;border:1.5px solid #fff;background:none;color:#fff;font:inherit;font-size:14px;font-weight:500;padding:5px 14px;border-radius:999px;cursor:pointer}
+.f{display:block;margin:0 0 12px}.f>span{display:block;font-size:13.5px;color:var(--mute);margin-bottom:4px}
+.in{width:100%;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:0}
+.ck{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:0 0 12px}.ck input{margin-top:4px}
+header{background:linear-gradient(to bottom,var(--hd),color-mix(in srgb,var(--hd) 78%,#fff))}
+.hero{position:absolute;left:88px;top:8px;width:96px;height:72px;pointer-events:none;opacity:.95}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ic{flex:none}
+.regbtn{display:inline-flex;align-items:center;gap:6px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px}
+.cls{border-inline-start:5px solid var(--sc,var(--line))}
+.bdg{width:42px;height:42px;border-radius:13px;background:var(--soft);background:color-mix(in srgb,var(--sc,#007872) 16%,transparent);display:grid;place-items:center;font-size:22px;flex:none}
+.hero2{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--hd),color-mix(in srgb,var(--hd) 70%,#fff));color:#fff;border-radius:16px;padding:12px 16px;margin-bottom:14px}
+.hero2 svg{flex:none}.hero2 b{font-size:19px}
+.empty svg{display:block;margin:0 auto 6px}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:54px;padding:4px 2px;text-align:center;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mc.o{opacity:.4}.mc.t{outline:2px solid var(--btn)}
+.pill{background:var(--btn);color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:0 7px;line-height:1.5}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.kpi{background:var(--soft);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:24px;font-weight:800;color:var(--btn);line-height:1.2}.kpi span{font-size:13px;color:var(--mute)}.kpi small{display:block;font-size:12px;color:var(--mute)}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}.bl{flex:0 0 40%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{flex:1;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.bt i{display:block;height:100%;border-radius:6px}.bar b{min-width:34px;text-align:start}
+.stabs button{flex:1 1 28%}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="regbtn" id="regbtn" data-reg="1">רישום</button><div class="hero" id="hero"></div><h1>דאנס הרצליה</h1>
+  <p>סטודיו לריקודי זוגות</p>
+  <div class="days" id="days" role="tablist" aria-label="ימי השבוע"></div>
+</header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+var DAYS=["ראשון","שני","שלישי","רביעי","חמישי"],CAP=20,VOLN=4;
+var ST={bl:"סלוניים ולטיניים",sa:"סלסה קובנית ורואדה",ws:"ווסט קוסט סווינג",li:"לינדי הופ",ta:"טנגו ארגנטינאי"};
+var RL={L:"מוביל/ה",F:"מובל/ת",B:"שניהם"};
+var raw=[[0,19,"bl","רמה 1",11],[0,20,"bl","רמה 2",8],[1,19,"ws","רמה 4",14],[1,20,"sa","רמה 2",19],[1,21,"sa","רמה 1",12],[2,19,"ta","רמה 1",9],[2,20,"ta","רמה 2",20],[2,21,"ta","רמה 3",6],[3,18,"ld","",10],[3,19,"li","רמה 1",13],[3,20,"li","רמה 2",7],[3,21,"bl","רמה 3",5],[4,19,"ws","רמה 1",15],[4,20,"ws","רמה 2",10]];
+var C=raw.map(function(r,i){return{id:"c"+i,i:i,day:r[0],h:r[1],k:r[2],style:r[2]==="ld"?"לטין ליידיס לנשים בלבד":ST[r[2]],level:r[3],taken:r[4]}});
+var PRICE=[[265,480],[450,850],[550,1040]],pre=1;
+var me="rina",WHO=[["rina","רינה (מנהלת)"],["david","דיוויד"],["shlomi","שלומי"],["shiran","שירן"],["anna","אנה"],["sergei","סרגיי"],["roni","רוני"]];
+function tids(c){return c.k==="ta"?["david"]:c.k==="sa"?["shlomi"]:c.k==="ld"?["shiran"]:(c.k==="bl"&&c.level==="רמה 3")?["anna","sergei"]:["rina"]}
+function tchr(c){return {david:"דיוויד",shlomi:"שלומי",shiran:"שירן",anna:"אנה וסרגיי",rina:"רינה"}[tids(c)[0]]}
+function canAct(c){return me==="rina"||tids(c).indexOf(me)>-1}
+var PL=[],pf={date:"",day:0,h:19,hall:"small",n:1,names:["","","",""],err:""},HN={small:"אולם קטן",large:"אולם גדול"};
+function esc(x){return String(x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+function pinfo(n){return n<=2?{t:"פרטי",total:350,txt:"350 ₪ לשיעור"+(n===2?", 175 ₪ לכל משתתף":"")}:{t:"חצי פרטי",total:360,txt:"90 ₪ לאדם, סה״כ 360 ₪ (נדרשים 4 משתתפים)"}}
+var AVP=[["לא זמין",0,0],["9:00–22:00",9,22],["בוקר 9:00–14:00",9,14],["אחה״צ 14:00–22:00",14,22],["ערב 17:00–22:00",17,22]],AV={};
+function avOf(t){return AV[t]||(AV[t]=[1,1,1,1,1])}
+function availHtml(){
+  var a=avOf(me),s='<h2>הזמינות שלי לשיעורים פרטיים</h2><div class="box">';
+  DAYS.forEach(function(d,k){s+='<div class="row" style="align-items:center;margin:4px 0"><span style="min-width:64px">'+d+'</span><select id="av'+k+'" style="margin:0">'+AVP.map(function(o,j){return '<option value="'+j+'"'+(a[k]===j?" selected":"")+'>'+o[0]+'</option>'}).join("")+'</select></div>'});
+  return s+'</div>'}
+function whoName(id){return WHO.filter(function(x){return x[0]===id})[0][1].split(" ")[0]}
+function pconf(){
+  if(!pf.date)return "יש לבחור תאריך";var dt=pd(pf.date);pf.day=dt.getDay();
+  if(pf.day>4)return "בהדגמה אפשר לקבוע שיעורים פרטיים בימים ראשון עד חמישי";
+  if(dt<new Date(new Date().setHours(0,0,0,0)))return "התאריך כבר עבר";
+  if(isClosed(dt))return "התאריך הזה סגור (חג או חופשה)";
+  if(evtAt(pf.date,pf.h))return "בזמן אירוע אין פעילות בסטודיו";
+  var av=AVP[avOf(me)[pf.day]];if(!(pf.h>=av[1]&&pf.h+1<=av[2]))return "המדריך לא זמין בשעה הזו (לפי הזמינות שהוגדרה)";
+  if(C.some(function(c){return c.day===pf.day&&c.h===pf.h&&tids(c).indexOf(me)>-1&&!isCancelled(c,dt)}))return "המדריך מלמד שיעור קבוצתי בשעה הזו";
+  if(pf.hall==="large"&&C.some(function(c){return c.day===pf.day&&c.h===pf.h&&!isCancelled(c,dt)}))return "האולם הגדול תפוס בשעה הזו בשיעור קבוצתי";
+  var o=PL.filter(function(x){return x.date===pf.date&&x.h===pf.h});
+  if(o.some(function(x){return x.hall===pf.hall}))return "האולם תפוס בשעה הזו בשיעור פרטי אחר";
+  if(o.some(function(x){return x.t===me}))return "יש לך כבר שיעור פרטי בשעה הזו";
+  return ""}
+function addPriv(){
+  var nm=pf.names.slice(0,pf.n).map(function(x){return x.trim()});
+  if(nm.some(function(x){return !x})){pf.err="יש להזין שם לכל משתתף";return render()}
+  var e=pconf();if(e){pf.err=e;return render()}
+  var i=pinfo(pf.n);pf.err="";PL.push({date:pf.date,day:pf.day,h:pf.h,hall:pf.hall,t:me,names:nm,type:i.t,total:i.total});
+  pf.names=["","","",""];render();toast("השיעור נקבע")}
+function privHtml(){
+  var i=pinfo(pf.n),s=availHtml()+'<h2>שיעור פרטי</h2><div class="box"><div class="meta">מדריך/ה: '+whoName(me)+'</div><div class="row" style="margin:8px 0"><input class="in" type="date" id="pd" value="'+esc(pf.date)+'" aria-label="תאריך השיעור"><select id="ph" style="margin:0">';
+  for(var h=9;h<=21;h++)s+='<option value="'+h+'"'+(h===pf.h?" selected":"")+'>'+h+':00</option>';
+  s+='</select></div><div class="meta">אולם</div><div class="chips" style="margin:6px 0 10px">'+["small","large"].map(function(k){return '<button data-phall="'+k+'" aria-pressed="'+(pf.hall===k)+'">'+HN[k]+'</button>'}).join("")+'</div><div class="meta">מספר משתתפים</div><div class="chips" style="margin:6px 0 10px">'+[1,2,4].map(function(k){return '<button data-pn="'+k+'" aria-pressed="'+(pf.n===k)+'">'+k+'</button>'}).join("")+'</div>';
+  for(var k=0;k<pf.n;k++)s+='<input type="text" id="pn'+k+'" placeholder="שם משתתף '+(k+1)+'" value="'+esc(pf.names[k])+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px">';
+  s+='<div class="note">סוג השיעור: <b>'+i.t+'</b> · '+i.txt+'</div>'+(pf.err?'<div class="low" style="margin-bottom:8px">'+pf.err+'</div>':'')+'<button class="go" data-padd="1">קביעת שיעור</button></div>';
+  if(PL.length){s+='<h2>שיעורים פרטיים שנקבעו</h2>';PL.forEach(function(x,j){s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+DAYS[x.day]+' '+fd(pd(x.date))+' · '+x.type+' · '+x.total+' ₪</b><span class="meta">'+whoName(x.t)+' · '+HN[x.hall]+' · '+x.names.join(", ")+'</span></div><button class="go in" data-pdel="'+(j+1)+'">ביטול</button></div>'})}
+  return s}
+var CYR=[],CL=[],XC=[],MK=[],EVS=[],CYS=[];
+function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+(function(){var off=0;for(var i=0;i<13;i++){if(i===3)off=7;CYR.push({from:iso(new Date(2026,10,29+28*i+off)),to:iso(new Date(2026,10,29+28*i+off+27))})}})();
+function buildCYS(){CYS=CYR.map(function(r){return[pd(r.from),pd(r.to)]})}
+buildCYS();
+try{var cf=JSON.parse(localStorage.getItem("dh-cfg2")||"null");if(cf){CYR=cf.r||CYR;CL=cf.c||[];XC=cf.x||[];MK=cf.m||[];EVS=cf.e||[];buildCYS()}}catch(e){}
+function saveCfg(){try{localStorage.setItem("dh-cfg2",JSON.stringify({r:CYR,c:CL,x:XC,m:MK,e:EVS}))}catch(e){}}
+function gapDays(j){return Math.round((CYS[j][0]-CYS[j-1][1])/86400000)-1}
+function fd(d){return d.getDate()+"."+(d.getMonth()+1)}
+function cyNow(){var t=new Date();for(var i=0;i<13;i++){if(t<=CYS[i][1])return i}return 12}
+var reg={},prof={},V={},tab="sched",day=0,pick=null,prole="",inst="c0";
+var U={},cur="";
+var SESS_DAYS=30;
+function saveSess(p){try{localStorage.setItem("dh-sess",JSON.stringify({p:p,exp:Date.now()+SESS_DAYS*864e5}))}catch(e){}}
+try{
+  U=JSON.parse(localStorage.getItem("dh-users")||"{}");
+  var rawSess=localStorage.getItem("dh-sess")||"";
+  if(rawSess&&rawSess[0]==="{"){
+    var sObj=JSON.parse(rawSess);
+    if(sObj.p&&sObj.exp>Date.now()&&U[sObj.p]){cur=sObj.p;saveSess(cur)}
+    else{localStorage.removeItem("dh-sess")}
+  }else if(rawSess&&U[rawSess]){cur=rawSess;saveSess(cur)}
+}catch(e){}
+if(cur&&U[cur]){reg=U[cur].reg=U[cur].reg||{};prof=U[cur].prof=U[cur].prof||{}}else cur="";
+var g=new Date().getDay();if(g<5)day=g;
+// ===== Cloud sync (optional). Fill in the two values below to share data between devices. =====
+var SB={url:"https://crhlibtxesnartmrcnix.supabase.co",key:"sb_publishable_i_ZsJsQ0rSAiS4AAqT-cjA_dL9oRiR6"};
+var SB_ID="main",sbLast="",sbT=null;
+function sbH(){return{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"}}
+function sbLoad(cb){
+  if(!SB.url){cb();return}
+  fetch(SB.url+"/rest/v1/demo_state?id=eq."+SB_ID+"&select=data",{headers:sbH()})
+    .then(function(r){return r.json()})
+    .then(function(rows){
+      if(rows&&rows[0]&&rows[0].data){
+        var d=rows[0].data;U=d.U||{};PL=(d.PL||[]).filter(function(x){return x.date});AV=d.AV||{};V=d.V||{};sbLast=JSON.stringify(d);
+        if(d.R){CYR=d.R;CL=d.C||[];XC=d.X||[];MK=d.M||[];buildCYS()}
+        EVS=d.E||[];
+        if(cur&&U[cur]){reg=U[cur].reg=U[cur].reg||{};prof=U[cur].prof=U[cur].prof||{}}else{cur="";reg={};prof={}}
+      }
+      cb()})
+    .catch(function(){cb()});
+}
+function sbSave(){
+  if(!SB.url)return;
+  var d={U:U,PL:PL,AV:AV,V:V,R:CYR,C:CL,X:XC,M:MK,E:EVS},str=JSON.stringify(d);
+  if(str===sbLast)return;
+  clearTimeout(sbT);
+  sbT=setTimeout(function(){
+    var h=sbH();h.Prefer="resolution=merge-duplicates";
+    fetch(SB.url+"/rest/v1/demo_state",{method:"POST",headers:h,body:JSON.stringify({id:SB_ID,data:d})})
+      .then(function(r){if(r.ok)sbLast=str}).catch(function(){});
+  },400);
+}
+
+function save(){try{localStorage.setItem("dh-users",JSON.stringify(U))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function cl(id){return C.filter(function(c){return c.id===id})[0]}
+function title(c){return c.style+(c.level?" · "+c.level:"")}
+function left(c){return CAP-c.taken-(reg[c.id]?1:0)}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},2200)}
+function rolef(k){return prof[k]&&prof[k].role}
+function roster(c){
+  var N=c.i%4,T=c.taken-N,X=c.i%3,L=Math.round(T/2)+((c.i*7)%5-2);
+  L=Math.max(0,Math.min(L,T-X));var F=T-X-L;
+  var r=reg[c.id];if(r&&r.conf==="y"){var q=r.role;if(q==="L")L++;else if(q==="F")F++;else X++}
+  var gv=V[c.id]?V[c.id].got:0,vr=V[c.id]?V[c.id].vr:"";
+  if(vr==="L")L+=gv;if(vr==="F")F+=gv;
+  var d=L-F,need=Math.max(0,Math.abs(d)-X);
+  return{L:L,F:F,X:X,N:N,need:need,lack:d>0?"F":"L"};
+}
+var P={calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ticket:'<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M13 7v10" stroke-dasharray="2 3"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 13l4 4L19 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+userplus:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',
+login:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h11"/>',
+logout:'<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/>',
+send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+calplus:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13v6M9 16h6"/>',
+gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M8 8a2.5 2.5 0 1 1 4-3 2.5 2.5 0 1 1 4 3"/>',
+megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1zM19 9a4 4 0 0 1 0 6"/>',
+refresh:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',arrow:'<path d="M19 12H5M11 6l-6 6 6 6"/>',pencil:'<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>'};
+function ic(n,sz){sz=sz||18;return '<svg class="ic" viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||"")+'</svg>'}
+var NI={sched:"calendar",mine:"ticket",prof:"user",inst:"clipboard"};
+var SE={bl:"💃",sa:"🔥",ws:"🤠",li:"🎷",ta:"🌹",ld:"👠"},SC={bl:"#007872",sa:"#e4572e",ws:"#3f7cac",li:"#d99a00",ta:"#a4243b",ld:"#c2548c"};
+var ICT={"הרשמה":"plus","רשום/ה":"check","רשימת המתנה":"clock","מגיע/ה":"check","לא מגיע/ה":"x","ביטול":"x","ביטול הרשמה":"x","סגירה":"x","מחיקה":"trash","הסרה":"trash","רישום":"userplus","כניסה":"login","שליחת קוד":"send","אישור":"check","קביעת שיעור":"calplus","קביעת שיעור השלמה":"calplus","הוספת סגירה":"plus","ביטול השיעור":"x","שיעור השלמה":"refresh","הרשמה לשיעור ניסיון חינם":"gift","הרשמה לקורס":"plus","המשך לאימות טלפון":"arrow","שמירת שינויים":"check","עריכה":"pencil","אירוע חדש":"plus","שמירת אירוע":"check","הוספת מדרגה":"plus","מדרגות אוטומטיות":"refresh","עריכה וניהול":"pencil","הרשמה לאירוע":"ticket","מחיקת אירוע":"trash","יצירת אירוע לדוגמה":"plus","טעינת נתוני דוגמה":"plus","מחיקת נתוני דוגמה":"trash"};
+function decorate(){
+  var els=document.querySelectorAll("#main button.go,#sheet button.go");
+  for(var i=0;i<els.length;i++){var b=els[i];if(b.dataset.ic)continue;var t=(b.textContent||"").trim(),n=ICT[t];
+    if(!n){if(t.indexOf("בקשת")===0)n="megaphone";else if(t.indexOf("הדמיה")===0)n="check";else if(t.indexOf("הצטרפות")===0)n="clock";else if(t.indexOf("שליחת הזמנה")===0)n="send"}
+    if(n){b.insertAdjacentHTML("afterbegin",ic(n,17));b.dataset.ic="1"}}}
+function render(){render0();decorate()}
+function couple(w,h,col){return '<svg viewBox="0 0 160 120" width="'+w+'" height="'+h+'" fill="none" stroke="'+col+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
++'<circle cx="52" cy="20" r="9" fill="'+col+'" stroke="none"/><circle cx="108" cy="22" r="8.5" fill="'+col+'" stroke="none"/>'
++'<path d="M52 34L49 70M49 70L36 106M49 70L64 104M53 42L92 48M51 42L28 30"/>'
++'<path d="M108 33L106 56M106 44L92 48M108 42L134 28"/>'
++'<path d="M106 54Q84 86 78 108Q106 116 134 104Q126 80 108 54Z" fill="'+col+'" fill-opacity=".85"/>'
++'<path d="M20 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM144 68l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="'+col+'" stroke="none"/>'
++'<circle cx="140" cy="16" r="4" fill="'+col+'" stroke="none"/><circle cx="150" cy="13" r="4" fill="'+col+'" stroke="none"/><path d="M144 16V2l10-3v14" stroke-width="3"/></svg>'}
+function welcome(){return '<div class="hero2">'+couple(92,69,"#fff")+'<div><b>בואו לרקוד איתנו</b><div class="meta" style="color:#e0f2f0">ריקודי זוגות בהרצליה: סלסה, טנגו, סווינג, סלוניים ולטיניים</div></div></div>'}
+document.getElementById("hero").innerHTML=couple(96,72,"#fff");
+var A={mode:"reg",method:"email",step:"form",f:{},err:"",note:"",phone:"",pending:""};
+var EXP=["אין ניסיון","מתחיל/ה (עד שנה)","בינוני/ת (1–3 שנים)","מתקדם/ת (3+ שנים)"],HOW=["חבר/ה","אינסטגרם / פייסבוק","גוגל","אחר"];
+function cleanPhone(p){return String(p||"").replace(/\D/g,"")}
+function isDateFull(v){return /^(19|20)\d{2}-\d{2}-\d{2}$/.test(v||"")}
+function isMinor(d){if(!isDateFull(d))return false;var b=new Date(d),t=new Date(),a=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))a--;return a<18}
+function inp(id,label,type,val,ph){return '<label class="f"><span>'+label+'</span><input class="in" id="a_'+id+'" type="'+type+'" value="'+esc(val||"")+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'}
+function sel(id,label,arr,val){return '<label class="f"><span>'+label+'</span><select class="in" id="a_'+id+'"><option value="">בחר/י</option>'+arr.map(function(o){return '<option'+(o===val?' selected':'')+'>'+o+'</option>'}).join("")+'</select></label>'}
+function findByEmail(em){var t=String(em||"").trim().toLowerCase();if(!t)return "";var ks=Object.keys(U);for(var i=0;i<ks.length;i++){if((U[ks[i]].email||"").trim().toLowerCase()===t)return ks[i]}return ""}
+function methodToggle(){return '<div class="chips" style="margin-bottom:12px"><button data-amethod="email" aria-pressed="'+(A.method==="email")+'">אימייל וסיסמה</button><button data-amethod="phone" aria-pressed="'+(A.method==="phone")+'">טלפון (קוד SMS)</button></div>'}
+function authHtml(){
+  var f=A.f,e=A.err?'<div class="low" style="margin-bottom:10px">'+A.err+'</div>':'',n=A.note?'<div class="note">'+A.note+'</div>':'';
+  if(A.step==="code")return '<h2>אימות טלפון</h2><div class="note">שלחנו קוד ב-SMS למספר '+esc(A.phone)+'. בהדגמה הקוד הוא 1234.</div>'+inp("code","קוד אימות","text",f.code)+e+'<button class="go" style="width:100%" data-acode="1">אישור</button>';
+  if(A.mode==="login"){
+    var sl=welcome()+'<h2>כניסה</h2>'+n+methodToggle();
+    if(A.method==="email")sl+=inp("email","אימייל","email",f.email,"name@example.com")+inp("pass","סיסמה","password",f.pass)+e+'<button class="go" style="width:100%" data-alogin="1">כניסה</button>';
+    else sl+=inp("phone","טלפון נייד","tel",f.phone,"05X-XXXXXXX")+e+'<button class="go" style="width:100%" data-alogin="1">שליחת קוד</button>';
+    return sl+'<p class="meta" style="text-align:center">עדיין לא רשום/ה? <button class="go in" data-amode="reg">רישום</button></p>';
+  }
+  var s=welcome()+'<h2>רישום משתתף חדש</h2>'+n+methodToggle()+inp("first","שם פרטי","text",f.first)+inp("last","שם משפחה","text",f.last)+inp("dob","תאריך לידה","date",f.dob)+inp("phone","טלפון נייד","tel",f.phone,"05X-XXXXXXX")+inp("addr","כתובת (רחוב ועיר)","text",f.addr)+inp("email",A.method==="email"?"אימייל":"אימייל (לא חובה)","email",f.email,"name@example.com");
+  if(A.method==="email")s+=inp("pass","סיסמה (לפחות 6 תווים)","password",f.pass)+inp("pass2","אימות סיסמה","password",f.pass2);
+  s+=sel("exp","ניסיון בריקוד",EXP,f.exp)+sel("how","איך שמעת עלינו? (לא חובה)",HOW,f.how);
+  if(isMinor(f.dob))s+='<div class="note">משתתף/ת מתחת לגיל 18: נדרשים פרטי הורה או אפוטרופוס.</div>'+inp("gname","שם ההורה / האפוטרופוס","text",f.gname)+inp("gphone","טלפון ההורה / האפוטרופוס","tel",f.gphone,"05X-XXXXXXX")+'<label class="ck"><input type="checkbox" id="a_guard"'+(f.guard?' checked':'')+'><span>אני ההורה או האפוטרופוס ומאשר/ת את ההשתתפות של הקטין/ה</span></label>';
+  s+='<label class="ck"><input type="checkbox" id="a_terms"'+(f.terms?' checked':'')+'><span>קראתי ואני מסכים/ה לתקנון הסטודיו ולמדיניות הפרטיות</span></label>'+e+'<button class="go" style="width:100%" data-areg="1">'+(A.method==="email"?"סיום רישום וכניסה":"המשך לאימות טלפון")+'</button><p class="meta" style="text-align:center">כבר רשום/ה? <button class="go in" data-amode="login">כניסה</button></p>';
+  return s}
+function goAuth(mode,note){tab="auth";A.mode=mode;A.step="form";A.err="";A.note=note||"";render();window.scrollTo(0,0)}
+function logout(){cur="";reg={};prof={};try{localStorage.removeItem("dh-sess")}catch(e){}tab="sched";render();toast("התנתקת")}
+function areg(){
+  var f=A.f,p=cleanPhone(f.phone),em=(f.email||"").trim().toLowerCase(),e="";
+  if(!(f.first||"").trim()||!(f.last||"").trim())e="יש להזין שם פרטי ושם משפחה";
+  else if(!isDateFull(f.dob)||new Date(f.dob)>new Date())e="יש להזין תאריך לידה תקין";
+  else if(!/^05\d{8}$/.test(p))e="יש להזין מספר נייד תקין (05X-XXXXXXX)";
+  else if(!(f.addr||"").trim())e="יש להזין כתובת";
+  else if(A.method==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))e="יש להזין כתובת אימייל תקינה";
+  else if(em&&findByEmail(em))e="כתובת האימייל כבר רשומה במערכת";
+  else if(A.method==="email"&&(f.pass||"").length<6)e="הסיסמה חייבת להכיל לפחות 6 תווים";
+  else if(A.method==="email"&&f.pass!==f.pass2)e="הסיסמאות אינן תואמות";
+  else if(!f.exp)e="יש לבחור את הניסיון בריקוד";
+  else if(isMinor(f.dob)&&(!(f.gname||"").trim()||!/^05\d{8}$/.test(cleanPhone(f.gphone))))e="למשתתפים מתחת לגיל 18 יש להזין שם וטלפון נייד של ההורה";
+  else if(isMinor(f.dob)&&!f.guard)e="למשתתפים מתחת לגיל 18 נדרש אישור הורה או אפוטרופוס";
+  else if(!f.terms)e="יש לאשר את התקנון";
+  else if(U[p])e="המספר כבר רשום. אפשר להיכנס.";
+  if(e){A.err=e;return render()}
+  if(A.method==="email"){
+    U[p]={first:f.first.trim(),last:f.last.trim(),dob:f.dob,addr:f.addr.trim(),email:em,pass:f.pass,exp:f.exp,how:f.how||"",gname:(f.gname||"").trim(),gphone:cleanPhone(f.gphone),created:Date.now(),reg:{},prof:{},trials:{}};
+    return login(p);
+  }
+  A.phone=p;A.pending="reg";A.step="code";A.err="";f.code="";render()}
+function alogin(){
+  if(A.method==="email"){
+    var em=(A.f.email||"").trim().toLowerCase(),pass=A.f.pass||"",p=findByEmail(em);
+    if(!em||!p){A.err="אימייל או סיסמה שגויים";return render()}
+    if(!U[p].pass){A.err="החשבון נרשם עם טלפון בלבד. יש להתחבר באמצעות קוד SMS.";return render()}
+    if(U[p].pass!==pass){A.err="אימייל או סיסמה שגויים";return render()}
+    return login(p);
+  }
+  var p=cleanPhone(A.f.phone);
+  if(!/^05\d{8}$/.test(p)){A.err="יש להזין מספר נייד תקין (05X-XXXXXXX)";return render()}
+  if(!U[p]){A.err="המספר לא רשום. אפשר להירשם בכפתור למטה.";return render()}
+  A.phone=p;A.pending="login";A.step="code";A.err="";A.f.code="";render()}
+function acode(){
+  if((A.f.code||"").trim()!=="1234"){A.err="הקוד שגוי. בהדגמה הקוד הוא 1234.";return render()}
+  var p=A.phone,f=A.f;
+  if(A.pending==="reg")U[p]={first:f.first.trim(),last:f.last.trim(),dob:f.dob,addr:f.addr.trim(),email:(f.email||"").trim().toLowerCase(),exp:f.exp,how:f.how||"",gname:(f.gname||"").trim(),gphone:cleanPhone(f.gphone),created:Date.now(),reg:{},prof:{},trials:{}};
+  login(p)}
+function login(p){cur=p;reg=U[p].reg=U[p].reg||{};prof=U[p].prof=U[p].prof||{};U[p].trials=U[p].trials||{};saveSess(p);A.f={};A.step="form";A.err="";tab="sched";save();render();toast("שלום, "+U[p].first)}
+
+function trialHtml(c){
+  var u=U[cur];if(!u)return "";var t=u.trials&&u.trials[c.k];
+  if(t)return '<div class="note">השתמשת בשיעור הניסיון שלך ב'+c.style+' ('+t.label+'). כדי להמשיך לרקוד בסגנון הזה יש להירשם לקורס מלא (מחזור של 4 שיעורים לפחות).</div>';
+  var d=nextTrial(c);if(!d)return "";
+  return '<div class="note">🎁 שיעור ניסיון חינם ב'+c.style+': יום '+DAYS[c.day]+' '+fd(d)+'. שיעורי הניסיון מתקיימים בשבוע הראשון של כל מחזור, פעם אחת לכל סגנון.</div>'+levelWarn(c)+'<button class="go in" style="width:100%;margin-bottom:8px" data-trial="'+c.id+'">הרשמה לשיעור ניסיון חינם</button>'}
+function doTrial(id){var c=cl(id),d=nextTrial(c);if(!d||!U[cur])return;U[cur].trials=U[cur].trials||{};U[cur].trials[c.k]={cid:c.id,label:"יום "+DAYS[c.day]+" "+fd(d)+" ב-"+c.h+":00"+(c.level&&c.level!=="רמה 1"?" · לוודא התאמה מול "+tchr(c):"")};save();closeSheet();render();toast(c.level&&c.level!=="רמה 1"?"נרשמת. ב"+c.level+" כדאי לוודא התאמה מול "+tchr(c):"נרשמת לשיעור ניסיון חינם")}
+function pd(x){var a=x.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
+function isClosed(d){return CL.some(function(z){var b=pd(z.to);b.setHours(23,59,59);return d>=pd(z.from)&&d<=b})}
+function nextTrial(c){var t=new Date(),best=null;for(var i=0;i<13;i++){for(var k=0;k<7;k++){var d=new Date(CYS[i][0].getFullYear(),CYS[i][0].getMonth(),CYS[i][0].getDate()+k);if(d>t&&d.getDay()===c.day&&!isClosed(d)&&!isCancelled(c,d)&&(!best||d<best))best=d}}return best}
+function levelWarn(c){
+  if(!c.level)return "";
+  if(c.level==="רמה 1")return '<div class="meta" style="margin:-4px 0 8px">מומלץ להתחיל בשיעור ניסיון ברמה 1.</div>';
+  return '<div class="note" style="border:1.5px solid var(--warn)">שיעור הניסיון מומלץ ברמה 1. ב'+c.level+' כדאי לוודא התאמה מול '+tchr(c)+' לפני ההגעה. אפשר להירשם וההרשמה תאושר.</div>'}
+function closeNote(){var t=new Date(),o=CL.filter(function(z){return pd(z.to)>=new Date(t.getFullYear(),t.getMonth(),t.getDate())}).slice(0,3);return o.map(function(z){return '<div class="note">סגור: '+fd(pd(z.from))+(z.to!==z.from?'–'+fd(pd(z.to)):'')+' · '+esc(z.r)+'</div>'}).join("")}
+var itab="cal",CZ={from:"",to:"",r:"חג",err:""};
+function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["st","סטטיסטיקות"]];if(me==="rina"){t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
+function whoSel(){return '<div class="meta">מחובר/ת כ</div><select id="who" aria-label="מחובר/ת כ">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===me?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>'}
+function evtAt(k,h){for(var i=0;i<EVS.length;i++){var v=EVS[i];if(v.date===k&&h>=v.h&&h<v.e)return v}return null}
+function isCancelled(c,d){var k=iso(d);return XC.some(function(x){return x.cid===c.id&&x.d===k})||(d.getDay()===c.day&&!!evtAt(k,c.h))}
+function lessonsIn(c,i){var n=0,a=CYS[i][0],b=CYS[i][1],d=new Date(a.getFullYear(),a.getMonth(),a.getDate());
+  while(d<=b){if(d.getDay()===c.day&&!isClosed(d)&&!isCancelled(c,d))n++;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}
+  MK.forEach(function(m){if(m.cid===c.id){var x=pd(m.d);if(x>=a&&x<=b)n++}});
+  return n}
+function cyProblems(i){var o=[];C.forEach(function(c){var n=lessonsIn(c,i);if(n!==4)o.push({c:c,n:n})});return o}
+var CYERR="",XF={cid:"c0",d:"",r:"מחלת מדריך",err:""},MF={cid:"c0",d:"",h:19,hall:"large",t:"rina",err:""};
+function cOpt(sel){return C.map(function(c){return '<option value="'+c.id+'"'+(c.id===sel?" selected":"")+'>'+DAYS[c.day]+' '+c.h+':00 · '+title(c)+'</option>'}).join("")}
+function cySet(id,v){
+  if(me!=="rina")return;var m=/^cy_(\d+)([ft])$/.exec(id),i=+m[1],k=m[2]==="f"?"from":"to",old=CYR[i][k];
+  CYR[i][k]=v;var r=CYR[i],e="";
+  if(!r.from||!r.to||pd(r.to)<pd(r.from))e="תאריך הסיום לא יכול להיות לפני תאריך ההתחלה";
+  else if(i>0&&pd(r.from)<=pd(CYR[i-1].to))e="המחזור חייב להתחיל אחרי שהמחזור הקודם נגמר";
+  else if(i<CYR.length-1&&pd(r.to)>=pd(CYR[i+1].from))e="המחזור חייב להיגמר לפני שהמחזור הבא מתחיל";
+  if(e){CYR[i][k]=old;CYERR="מחזור "+(i+1)+": "+e;return render()}
+  CYERR="";buildCYS();saveCfg();render();toast("המחזור עודכן")}
+function czAdd(){
+  if(me!=="rina")return;
+  if(!CZ.from){CZ.err="יש לבחור תאריך התחלה";return render()}
+  var to=CZ.to||CZ.from;if(pd(to)<pd(CZ.from)){CZ.err="תאריך הסיום לפני תאריך ההתחלה";return render()}
+  CL.push({from:CZ.from,to:to,r:CZ.r||"חג"});CL.sort(function(a,b){return pd(a.from)-pd(b.from)});
+  CZ.from="";CZ.to="";CZ.err="";saveCfg();render();toast("הסגירה נוספה. שיעורים בתאריכים האלה מתבטלים")}
+function czDel(i){if(me!=="rina")return;CL.splice(i,1);saveCfg();render();toast("הסגירה נמחקה")}
+function xAdd(){
+  if(me!=="rina")return;var c=cl(XF.cid);
+  if(!XF.d){XF.err="יש לבחור תאריך";return render()}
+  var d=pd(XF.d);
+  if(d.getDay()!==c.day)XF.err="השיעור הזה מתקיים ביום "+DAYS[c.day];
+  else if(isClosed(d))XF.err="התאריך כבר מוגדר כיום סגור";
+  else if(isCancelled(c,d))XF.err="השיעור כבר בוטל בתאריך הזה";
+  else XF.err="";
+  if(XF.err)return render();
+  XC.push({cid:c.id,d:XF.d,r:XF.r});XC.sort(function(a,b){return pd(a.d)-pd(b.d)});XF.d="";saveCfg();render();toast("השיעור בוטל. הרשומים יקבלו הודעה")}
+function xDel(i){if(me!=="rina")return;XC.splice(i,1);saveCfg();render();toast("הביטול הוסר")}
+function mconf(m){
+  if(!m.d)return "יש לבחור תאריך";var d=pd(m.d);
+  if(isClosed(d))return "התאריך הזה סגור (חג או חופשה)";
+  if(evtAt(m.d,m.h))return "בזמן אירוע אין פעילות בסטודיו";
+  if(d<new Date(new Date().setHours(0,0,0,0)))return "התאריך כבר עבר";
+  if(m.hall==="large"&&C.some(function(c){return c.day===d.getDay()&&c.h===m.h&&!isCancelled(c,d)}))return "האולם הגדול תפוס בשעה הזו בשיעור קבוצתי";
+  if(C.some(function(c){return c.day===d.getDay()&&c.h===m.h&&tids(c).indexOf(m.t)>-1&&!isCancelled(c,d)}))return "המדריך מלמד שיעור קבוצתי בשעה הזו";
+  if(MK.some(function(x){return x.d===m.d&&x.h===m.h&&(x.hall===m.hall||x.t===m.t)}))return "כבר קיים שיעור השלמה באותה שעה באותו אולם או עם אותו מדריך";
+  return ""}
+function mAdd(){
+  if(me!=="rina")return;var e=mconf(MF);if(e){MF.err=e;return render()}
+  MK.push({cid:MF.cid,d:MF.d,h:MF.h,hall:MF.hall,t:MF.t});MK.sort(function(a,b){return pd(a.d)-pd(b.d)});MF.d="";MF.err="";saveCfg();render();toast("שיעור ההשלמה נקבע. הרשומים יקבלו הודעה")}
+function mDel(i){if(me!=="rina")return;MK.splice(i,1);saveCfg();render();toast("שיעור ההשלמה נמחק")}
+function mFill(v){var a=v.split("|");MF.cid=a[0];MF.t=tids(cl(a[0]))[0];MF.h=cl(a[0]).h;MF.d="";MF.err="";render();toast("בחר/י תאריך ושעה לשיעור ההשלמה")}
+function changesNote(){
+  var t0=new Date(new Date().setHours(0,0,0,0)),h="";
+  XC.filter(function(x){return pd(x.d)>=t0}).slice(0,3).forEach(function(x){var c=cl(x.cid);h+='<div class="note">בוטל: '+title(c)+' · '+DAYS[c.day]+' '+fd(pd(x.d))+(x.r==="מחלת מדריך"?" · היעדרות מדריך":(x.r==="אחר"?"":" · "+esc(x.r)))+'</div>'});
+  MK.filter(function(x){return pd(x.d)>=t0}).slice(0,3).forEach(function(x){var c=cl(x.cid);h+='<div class="note">שיעור השלמה: '+title(c)+' · '+DAYS[pd(x.d).getDay()]+' '+fd(pd(x.d))+' ב-'+x.h+':00 · '+HN[x.hall]+'</div>'});
+  return h}
+function adminHtml(){
+  var s=subtabs()+whoSel()+'<h2>ניהול מחזורים, חופשות ושיעורי השלמה</h2><div class="note">למנהלת בלבד. לכל מחזור קובעים טווח תאריכים. כל קורס אמור לקבל 4 שיעורים בכל מחזור. חגים וביטולים מורידים שיעורים, ושיעורי השלמה מחזירים אותם.</div><h2>מחזורי חיוב</h2>';
+  if(CYERR)s+='<div class="low" style="margin-bottom:8px">'+CYERR+'</div>';
+  CYS.forEach(function(c,i){
+    var pr=cyProblems(i);
+    s+='<div class="box"><b>מחזור '+(i+1)+'</b><div class="row" style="margin:8px 0 6px"><input class="in" type="date" id="cy_'+i+'f" value="'+CYR[i].from+'" aria-label="תחילת מחזור '+(i+1)+'"><input class="in" type="date" id="cy_'+i+'t" value="'+CYR[i].to+'" aria-label="סוף מחזור '+(i+1)+'"></div>';
+    if(!pr.length)s+='<div class="meta">כל הקורסים: 4 שיעורים ✓</div>';
+    else pr.forEach(function(q){s+='<div class="cls" style="margin:6px 0 0;padding:8px 10px"><div class="info"><span class="low">'+title(q.c)+' · '+DAYS[q.c.day]+': '+q.n+' מתוך 4</span></div>'+(q.n<4?'<button class="go in" data-mfill="'+q.c.id+'|'+i+'">שיעור השלמה</button>':'')+'</div>'});
+    s+='</div>'});
+  s+='<h2>חגים וימי סגירה</h2><div class="box"><div class="meta">יום בודד או טווח ימים. כל השיעורים בתאריכים האלה מתבטלים.</div><div class="row" style="margin:6px 0 8px"><input class="in" type="date" id="cz_from" value="'+esc(CZ.from)+'" aria-label="מתאריך"><input class="in" type="date" id="cz_to" value="'+esc(CZ.to)+'" aria-label="עד תאריך"></div><select class="in" id="cz_r" style="margin-bottom:8px">'+["חג","חופשת סטודיו","אחר"].map(function(o){return '<option'+(CZ.r===o?' selected':'')+'>'+o+'</option>'}).join("")+'</select>'+(CZ.err?'<div class="low" style="margin-bottom:8px">'+CZ.err+'</div>':'')+'<button class="go" style="width:100%" data-czadd="1">הוספת סגירה</button></div>';
+  CL.forEach(function(z,i){s+='<div class="cls"><div class="info"><b>'+fd(pd(z.from))+(z.to!==z.from?' עד '+fd(pd(z.to)):'')+'</b><span class="meta">'+esc(z.r)+'</span></div><button class="go in" data-czdel="'+(i+1)+'">מחיקה</button></div>'});
+  s+='<h2>ביטול שיעור בודד</h2><div class="box"><div class="meta">למשל מחלה של מדריך. מבטל שיעור אחד בתאריך מסוים.</div><select class="in" id="xf_cid" style="margin:6px 0 8px">'+cOpt(XF.cid)+'</select><div class="row" style="margin:0 0 8px"><input class="in" type="date" id="xf_d" value="'+esc(XF.d)+'" aria-label="תאריך השיעור"><select class="in" id="xf_r">'+["מחלת מדריך","חג","אחר"].map(function(o){return '<option'+(XF.r===o?' selected':'')+'>'+o+'</option>'}).join("")+'</select></div>'+(XF.err?'<div class="low" style="margin-bottom:8px">'+XF.err+'</div>':'')+'<button class="go" style="width:100%" data-xadd="1">ביטול השיעור</button></div>';
+  XC.forEach(function(x,i){var c=cl(x.cid);s+='<div class="cls"><div class="info"><b>'+fd(pd(x.d))+' · '+title(c)+'</b><span class="meta">'+esc(x.r)+'</span></div><button class="go in" data-xdel="'+(i+1)+'">הסרה</button></div>'});
+  s+='<h2>שיעורי השלמה</h2><div class="box"><div class="meta">קובעים ידנית קורס, תאריך, שעה, אולם ומדריך.</div><select class="in" id="mf_cid" style="margin:6px 0 8px">'+cOpt(MF.cid)+'</select><div class="row" style="margin:0 0 8px"><input class="in" type="date" id="mf_d" value="'+esc(MF.d)+'" aria-label="תאריך ההשלמה"><select class="in" id="mf_h">'+[9,10,11,12,13,14,15,16,17,18,19,20,21].map(function(h){return '<option value="'+h+'"'+(MF.h===h?" selected":"")+'>'+h+':00</option>'}).join("")+'</select></div><div class="row" style="margin:0 0 8px"><select class="in" id="mf_hall"><option value="large"'+(MF.hall==="large"?" selected":"")+'>אולם גדול</option><option value="small"'+(MF.hall==="small"?" selected":"")+'>אולם קטן</option></select><select class="in" id="mf_t">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(MF.t===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select></div>'+(MF.err?'<div class="low" style="margin-bottom:8px">'+MF.err+'</div>':'')+'<button class="go" style="width:100%" data-madd="1">קביעת שיעור השלמה</button></div>';
+  MK.forEach(function(x,i){var c=cl(x.cid);s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+fd(pd(x.d))+' · '+title(c)+'</b><span class="meta">'+HN[x.hall]+' · '+whoName(x.t)+'</span></div><button class="go in" data-mdel="'+(i+1)+'">מחיקה</button></div>'});
+  return s}
+var EF={},EP="",EC="",EE="",EV={pend:"",code:""};
+var FL={first:"שם פרטי",last:"שם משפחה",dob:"תאריך לידה",phone:"טלפון",addr:"כתובת",email:"אימייל",exp:"ניסיון בריקוד",how:"איך שמעו עלינו",gname:"שם ההורה",gphone:"טלפון ההורה"};
+function loadEF(p,ctx){var u=U[p];EF={first:u.first,last:u.last,dob:u.dob,phone:p,addr:u.addr,email:u.email||"",exp:u.exp,how:u.how||"",gname:u.gname||"",gphone:u.gphone||""};EP=p;EC=ctx;EE="";EV={pend:"",code:""}}
+function efield(id,label,type,val,ph){return '<label class="f"><span>'+label+'</span><input class="in" id="e_'+id+'" type="'+type+'" value="'+esc(val||"")+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'}
+function esel(id,label,arr,val){return '<label class="f"><span>'+label+'</span><select class="in" id="e_'+id+'"><option value="">בחר/י</option>'+arr.map(function(o){return '<option'+(o===val?' selected':'')+'>'+o+'</option>'}).join("")+'</select></label>'}
+function vmem(f,old){
+  var p=cleanPhone(f.phone);
+  if(!(f.first||"").trim()||!(f.last||"").trim())return "יש להזין שם פרטי ושם משפחה";
+  if(!isDateFull(f.dob)||new Date(f.dob)>new Date())return "יש להזין תאריך לידה תקין";
+  if(!/^05\d{8}$/.test(p))return "יש להזין מספר נייד תקין (05X-XXXXXXX)";
+  if(p!==old&&U[p])return "המספר הזה כבר רשום אצל משתמש אחר";
+  if(!(f.addr||"").trim())return "יש להזין כתובת";
+  if(!f.exp)return "יש לבחור את הניסיון בריקוד";
+  if(isMinor(f.dob)&&(!(f.gname||"").trim()||!/^05\d{8}$/.test(cleanPhone(f.gphone))))return "למשתתפים מתחת לגיל 18 יש להזין שם וטלפון נייד של ההורה";
+  return ""}
+function lastEdit(u){var l=u.log&&u.log.length?u.log[u.log.length-1]:null;if(!l)return "";var d=new Date(l.at);return '<div class="meta" style="margin:0 0 8px">עודכן לאחרונה: '+fd(d)+'.'+d.getFullYear()+' · '+(l.by==="self"?"על ידי התלמיד/ה":"על ידי "+whoName(l.by))+' · '+l.f.map(function(k){return FL[k]}).join(", ")+'</div>'}
+function memberFormHtml(){
+  var f=EF,u=U[EP];if(!u)return "";
+  var s='<div class="box">'+lastEdit(u);
+  if(EV.pend)return s+'<div class="note">שלחנו קוד ב-SMS למספר החדש '+esc(EV.pend)+'. בהדגמה הקוד הוא 1234.</div>'+efield("code","קוד אימות","text",EV.code)+(EE?'<div class="low" style="margin-bottom:8px">'+EE+'</div>':'')+'<button class="go" style="width:100%" data-ecode="1">אישור</button></div>';
+  s+=efield("first","שם פרטי","text",f.first)+efield("last","שם משפחה","text",f.last)+efield("dob","תאריך לידה","date",f.dob)+efield("phone","טלפון נייד","tel",f.phone,"05X-XXXXXXX");
+  s+=EC==="staff"?'<div class="meta" style="margin:-6px 0 10px">שינוי הטלפון משנה את מספר הכניסה של התלמיד/ה, והשינוי נרשם.</div>':'<div class="meta" style="margin:-6px 0 10px">שינוי הטלפון מצריך אימות בקוד SMS למספר החדש.</div>';
+  s+=efield("addr","כתובת (רחוב ועיר)","text",f.addr)+efield("email","אימייל","email",f.email)+esel("exp","ניסיון בריקוד",EXP,f.exp)+esel("how","איך שמעת עלינו?",HOW,f.how);
+  if(isMinor(f.dob))s+=efield("gname","שם ההורה / האפוטרופוס","text",f.gname)+efield("gphone","טלפון ההורה / האפוטרופוס","tel",f.gphone,"05X-XXXXXXX");
+  s+=(EE?'<div class="low" style="margin-bottom:8px">'+EE+'</div>':'')+'<div class="row" style="margin-top:4px"><button class="go" data-esave="1">שמירת שינויים</button>'+(EC==="staff"?'<button class="go in" data-eclose="1">סגירה</button>':'')+'</div></div>';
+  return s}
+function profInfoHtml(){if(!cur||!U[cur])return "";if(EP!==cur||EC!=="self")loadEF(cur,"self");return '<h2>הפרטים שלי</h2>'+memberFormHtml()}
+function applyEdit(old,f,by){
+  var u=U[old],np=cleanPhone(f.phone),ch=[];
+  ["first","last","dob","addr","email","exp","how","gname","gphone"].forEach(function(k){var nv=String(f[k]||"").trim();if(k==="gphone")nv=cleanPhone(nv);if(String(u[k]||"")!==nv){u[k]=nv;ch.push(k)}});
+  if(np!==old){ch.push("phone");U[np]=u;delete U[old];EVS.forEach(function(v){if(v.regs&&v.regs[old]){v.regs[np]=v.regs[old];delete v.regs[old]}});saveCfg();if(cur===old){cur=np;saveSess(np)}}
+  if(ch.length){u.log=u.log||[];u.log.push({by:by,at:Date.now(),f:ch})}
+  save();loadEF(np,EC);return ch}
+function saveEdit(){
+  var f=EF,old=EP,e=vmem(f,old);if(e){EE=e;return render()}
+  var np=cleanPhone(f.phone);
+  if(EC==="self"&&np!==old){EV={pend:np,code:""};EE="";return render()}
+  var ch=applyEdit(old,f,EC==="self"?"self":me);render();toast(ch.length?"הפרטים עודכנו":"לא היו שינויים")}
+function editCode(){
+  if((EV.code||"").trim()!=="1234"){EE="הקוד שגוי. בהדגמה הקוד הוא 1234.";return render()}
+  applyEdit(EP,EF,"self");render();toast("הפרטים והטלפון עודכנו")}
+function stuHtml(){
+  var ks=Object.keys(U),s=subtabs()+whoSel()+'<h2>תלמידים</h2>';
+  if(EC==="staff"&&U[EP])s+='<h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+memberFormHtml();
+  if(!ks.length)return s+'<div class="empty">עדיין אין תלמידים רשומים.</div>';
+  ks.forEach(function(p){var u=U[p];s+='<div class="cls"><div class="info"><b>'+esc(u.first+" "+u.last)+'</b><span class="meta">'+esc(p)+(isMinor(u.dob)?" · קטין/ה":"")+(u.demo?" · דוגמה":"")+'</span></div><button class="go in" data-estu="'+p+'">עריכה</button></div>'});
+  return s}
+var CV={mode:"week",d:"",t:"rina"},HM=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+function inCycle(d){return CYS.some(function(c){return d>=c[0]&&d<=c[1]})}
+function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
+function evFor(d,t){
+  var k=iso(d),o=[];
+  if(inCycle(d)&&!isClosed(d))C.forEach(function(c){if(c.day===d.getDay()&&tids(c).indexOf(t)>-1)o.push({h:c.h,kind:"g",c:c,cancelled:isCancelled(c,d)})});
+  MK.forEach(function(m){if(m.d===k&&m.t===t)o.push({h:m.h,kind:"m",c:cl(m.cid),hall:m.hall})});
+  PL.forEach(function(x){if(x.date===k&&x.t===t)o.push({h:x.h,kind:"p",x:x})});
+  EVS.forEach(function(v){if(v.date===k&&v.teachers.indexOf(t)>-1)o.push({h:v.h,kind:"v",v:v})});
+  o.sort(function(a,b){return a.h-b.h});return o}
+function cnt(ev){return ev.filter(function(e){return !e.cancelled}).length}
+function evCard(e){
+  var col,em,ti,mt;
+  if(e.kind==="g"){col=SC[e.c.k];em=SE[e.c.k];ti=title(e.c);mt=HN.large+" · שיעור קבוצתי"+(e.cancelled?" · בוטל":"")}
+  else if(e.kind==="m"){col="#d99a00";em="🔁";ti=title(e.c);mt=HN[e.hall]+" · שיעור השלמה"}
+  else if(e.kind==="v"){col="#b8336a";em="🎉";ti="אירוע: "+e.v.title;mt=(e.v.venue==="ext"?"מחוץ לסטודיו: "+e.v.place:VEN[e.v.venue])+" · עד "+e.v.e+":00"}
+  else{col="#7a4fb5";em="👫";ti="שיעור "+e.x.type;mt=HN[e.x.hall]+" · "+e.x.names.join(", ")}
+  return '<div class="cls" style="--sc:'+col+(e.cancelled?';opacity:.55':'')+'"><span class="bdg" aria-hidden="true">'+em+'</span><div class="time">'+e.h+':00</div><div class="info"><b'+(e.cancelled?' style="text-decoration:line-through"':'')+'>'+ti+'</b><span class="meta">'+mt+'</span></div></div>'}
+function calRange(a){
+  if(CV.mode==="day")return[a,a];
+  if(CV.mode==="week"){var st=addDays(a,-a.getDay());return[st,addDays(st,6)]}
+  return[new Date(a.getFullYear(),a.getMonth(),1),new Date(a.getFullYear(),a.getMonth()+1,0)]}
+function calNav(n){var a=pd(CV.d);
+  if(CV.mode==="day")a=addDays(a,n);else if(CV.mode==="week")a=addDays(a,7*n);else a=new Date(a.getFullYear(),a.getMonth()+n,1);
+  CV.d=iso(a);render()}
+function calToday(){var td=new Date(new Date().setHours(0,0,0,0));CV.d=iso(td<CYS[0][0]?CYS[0][0]:td);render()}
+function calHtml(){
+  var t=CV.t||me,td=new Date(new Date().setHours(0,0,0,0));
+  if(!CV.d)CV.d=iso(td<CYS[0][0]?CYS[0][0]:td);
+  var a=pd(CV.d),r=calRange(a),lbl;
+  if(CV.mode==="day")lbl="יום "+DAYS[a.getDay()]+" "+fd(a)+"."+a.getFullYear();
+  else if(CV.mode==="week")lbl=fd(r[0])+" – "+fd(r[1])+"."+r[1].getFullYear();
+  else lbl=HM[a.getMonth()]+" "+a.getFullYear();
+  var g=0,mk=0,pv=0,evn=0;for(var d=r[0];d<=r[1];d=addDays(d,1)){evFor(d,t).forEach(function(e){if(e.cancelled)return;if(e.kind==="g")g++;else if(e.kind==="m")mk++;else if(e.kind==="v")evn++;else pv++})}
+  var s=subtabs()+whoSel()+'<div class="meta" style="margin-top:10px">היומן של</div><select id="ct" class="in" style="margin-bottom:10px">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===t?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>';
+  s+='<div class="chips" style="margin-bottom:10px">'+[["day","יום"],["week","שבוע"],["month","חודש"]].map(function(x){return '<button data-cm="'+x[0]+'" aria-pressed="'+(CV.mode===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
+  s+='<div class="row" style="align-items:center;margin:0 0 8px"><button class="go in" data-cn="-1">הקודם</button><div style="flex:1.6;text-align:center"><b>'+lbl+'</b></div><button class="go in" data-cn="1">הבא</button></div><div class="row" style="margin:0 0 10px"><button class="go in" data-ctoday="1">היום</button></div>';
+  s+='<div class="note">'+g+' שיעורים קבוצתיים · '+pv+' שיעורים פרטיים'+(mk?' · '+mk+' שיעורי השלמה':'')+(evn?' · '+evn+' אירועים':'')+'</div>';
+  if(CV.mode==="month"){
+    var y=a.getFullYear(),m=a.getMonth(),f1=new Date(y,m,1),st=addDays(f1,-f1.getDay());
+    s+='<div class="mg">'+["א","ב","ג","ד","ה","ו","ש"].map(function(w){return '<div class="meta" style="text-align:center">'+w+'</div>'}).join("");
+    for(var i=0;i<42;i++){var dd=addDays(st,i);if(i>=35&&dd.getMonth()!==m)break;var n=cnt(evFor(dd,t));
+      s+='<button class="mc'+(dd.getMonth()!==m?' o':'')+(iso(dd)===iso(td)?' t':'')+'" data-cd="'+iso(dd)+'" aria-label="'+dd.getDate()+' '+HM[dd.getMonth()]+', '+n+' שיעורים"><span>'+dd.getDate()+'</span>'+(n?'<b class="pill">'+n+'</b>':'')+'</button>'}
+    s+='</div><div class="meta">לחיצה על יום פותחת את פירוט היום.</div>'}
+  else{
+    for(var d2=r[0];d2<=r[1];d2=addDays(d2,1)){
+      var ev=evFor(d2,t);
+      if(CV.mode==="week"&&!ev.length&&d2.getDay()>4)continue;
+      s+='<h2>'+(CV.mode==="week"?'יום '+DAYS[d2.getDay()]+' '+fd(d2):'')+'</h2>';
+      if(!ev.length)s+='<div class="empty" style="padding:10px 0">אין שיעורים'+(isClosed(d2)?' (סגור)':'')+'</div>';
+      else s+=ev.map(evCard).join("")}}
+  return s}
+var VEN={large:"אולם גדול בסטודיו",small:"אולם קטן בסטודיו",ext:"מחוץ לסטודיו"},EVF=null;
+function today0(){return new Date(new Date().setHours(0,0,0,0))}
+function r5(x){return Math.round(x/5)*5}
+function evWhere(v){return v.venue==="ext"?"מחוץ לסטודיו: "+v.place:VEN[v.venue]}
+function evPeople(v){var a=v.teachers.map(whoName).join(", "),g=(v.guests||"").trim();return (a?"מדריכים: "+a:"")+(g?(a?" · ":"")+"אורחים: "+g:"")}
+function priceAt(v,d){d=d||today0();var k=iso(d);for(var i=0;i<v.tiers.length;i++){var t=v.tiers[i];if(k>=t.from&&k<=t.to)return{p:t.price,i:i,next:v.tiers[i+1]||null}}return null}
+function evTotal(v){var t=0,r=v.regs||{};Object.keys(r).forEach(function(k){t+=r[k].p});return t}
+function evAffected(f){if(!f.date)return[];var d=pd(f.date);if(!inCycle(d)||isClosed(d))return[];return C.filter(function(c){return c.day===d.getDay()&&c.h>=f.h&&c.h<f.e})}
+function evBlank(){return{id:"",title:"",date:"",h:20,e:23,venue:"large",place:"",teachers:[],guests:"",rem:[7,3,1,0],tiers:[],base:"",err:""}}
+function evCopy(v){return{id:v.id,title:v.title,date:v.date,h:v.h,e:v.e,venue:v.venue,place:v.place||"",teachers:v.teachers.slice(),guests:v.guests||"",rem:v.rem.slice(),tiers:v.tiers.map(function(t){return{from:t.from,to:t.to,price:t.price}}),base:"",err:""}}
+function evValidate(f){
+  if(!(f.title||"").trim())return "יש להזין נושא לאירוע";
+  if(!f.date)return "יש לבחור תאריך";
+  var d=pd(f.date);if(d<today0())return "תאריך האירוע כבר עבר";
+  if(+f.e<=+f.h)return "שעת הסיום חייבת להיות אחרי שעת ההתחלה";
+  if(f.venue==="ext"&&!(f.place||"").trim())return "יש להזין מקום לאירוע מחוץ לסטודיו";
+  if(!f.teachers.length&&!(f.guests||"").trim())return "יש לבחור לפחות מדריך אחד או להזין מדריך אורח";
+  var pl=PL.filter(function(x){return x.date===f.date&&x.h>=f.h&&x.h<f.e}),mk=MK.filter(function(x){return x.d===f.date&&x.h>=f.h&&x.h<f.e});
+  if(pl.length||mk.length)return "יש "+(pl.length+mk.length)+" שיעורים פרטיים או שיעורי השלמה בזמן הזה. יש לבטל אותם לפני שמגדירים את האירוע";
+  if(EVS.some(function(x){return x.id!==f.id&&x.date===f.date&&f.h<x.e&&x.h<f.e}))return "כבר קיים אירוע אחר בזמן הזה";
+  if(!f.tiers.length)return "יש להגדיר לפחות מדרגת מחיר אחת";
+  for(var i=0;i<f.tiers.length;i++){var t=f.tiers[i];
+    if(!t.from||!t.to)return "מדרגה "+(i+1)+": יש לבחור תאריך התחלה וסיום";
+    if(t.to<t.from)return "מדרגה "+(i+1)+": תאריך הסיום לפני תאריך ההתחלה";
+    if(!(+t.price>0))return "מדרגה "+(i+1)+": יש להזין מחיר";
+    if(i>0){if(iso(addDays(pd(f.tiers[i-1].to),1))!==t.from)return "מדרגה "+(i+1)+": חייבת להתחיל ביום שאחרי סיום המדרגה הקודמת";
+      if(+t.price<+f.tiers[i-1].price)return "מדרגה "+(i+1)+": המחיר חייב לעלות ככל שמתקרבים לאירוע"}}
+  if(f.tiers[f.tiers.length-1].to!==f.date)return "המדרגה האחרונה חייבת להסתיים ביום האירוע עצמו";
+  return ""}
+function evSet(id,val){
+  if(!EVF)return;var m=/^vt_(\d+)_([ftp])$/.exec(id);
+  if(m){var t=EVF.tiers[+m[1]];if(t)t[{f:"from",t:"to",p:"price"}[m[2]]]=m[2]==="p"?val:val;return}
+  var k=id.slice(2);EVF[k]=(k==="h"||k==="e")?+val:val}
+function evSave(){
+  if(me!=="rina"||!EVF)return;var e=evValidate(EVF);if(e){EVF.err=e;return render()}
+  var f=EVF,o=f.id?EVS.filter(function(x){return x.id===f.id})[0]:null,changed=false;
+  if(!o){o={id:"e"+Date.now(),invited:0,regs:{}};EVS.push(o)}else changed=!!o.invited&&(o.date!==f.date||o.h!==f.h||o.e!==f.e||o.venue!==f.venue||o.place!==f.place);
+  o.title=f.title.trim();o.date=f.date;o.h=+f.h;o.e=+f.e;o.venue=f.venue;o.place=(f.place||"").trim();o.teachers=f.teachers.slice();o.guests=(f.guests||"").trim();o.rem=f.rem.slice().sort(function(a,b){return b-a});
+  o.tiers=f.tiers.map(function(t){return{from:t.from,to:t.to,price:+t.price}});f.id=o.id;f.err="";saveCfg();render();toast(changed?"האירוע נשמר. הנרשמים יקבלו הודעה על השינוי":"האירוע נשמר")}
+function evInvite(id){var v=EVS.filter(function(x){return x.id===id})[0];if(me!=="rina"||!v)return;var n=Object.keys(U).length;v.invited=Date.now();saveCfg();render();toast(n?"ההזמנה נשלחה ל-"+n+" תלמידים":"ההזמנה פורסמה (אין עדיין תלמידים רשומים)")}
+function evDel(id){if(me!=="rina")return;var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;if(Object.keys(v.regs||{}).length){EVF.err="אי אפשר למחוק אירוע שיש בו נרשמים";return render()}EVS.splice(EVS.indexOf(v),1);EVF=null;saveCfg();render();toast("האירוע נמחק")}
+function evAuto(){
+  if(!EVF||!EVF.date){EVF.err="יש לבחור תאריך אירוע לפני יצירת מדרגות";return render()}
+  var b=+EVF.base;if(!(b>0)){EVF.err="יש להזין מחיר בסיס";return render()}
+  var D=pd(EVF.date),td=today0(),from=td>addDays(D,-30)?td:addDays(D,-30),cuts=[addDays(D,-15),addDays(D,-4),addDays(D,-1),D],mul=[1,1.2,1.4,1.6],o=[];
+  for(var i=0;i<4;i++){var to=cuts[i];if(to<from)continue;o.push({from:iso(from),to:iso(to),price:r5(b*mul[i])});from=addDays(to,1)}
+  EVF.tiers=o;EVF.err="";render()}
+function evDemo(){
+  if(me!=="rina")return;var D=addDays(CYS[0][0],18),k=iso(D);
+  EVS.push({id:"e"+Date.now(),title:"ערב מסיבה (אירוע לדוגמה)",date:k,h:20,e:23,venue:"large",place:"",teachers:["rina","shiran"],guests:"מדריכים אורחים לדוגמה",rem:[14,7,3,1,0],invited:0,regs:{},
+    tiers:[{from:iso(addDays(D,-30)),to:iso(addDays(D,-15)),price:90},{from:iso(addDays(D,-14)),to:iso(addDays(D,-4)),price:110},{from:iso(addDays(D,-3)),to:iso(addDays(D,-1)),price:130},{from:k,to:k,price:150}]});
+  saveCfg();render();toast("נוסף אירוע לדוגמה")}
+function evReg(id){
+  var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;
+  if(!cur){goAuth("login","כדי להירשם לאירוע יש להתחבר או להירשם");return}
+  var pr=priceAt(v);if(!pr){toast("ההרשמה לאירוע לא פתוחה כעת");return}
+  v.regs=v.regs||{};if(v.regs[cur])return;v.regs[cur]={p:pr.p,at:iso(today0()),tier:pr.i};saveCfg();render();toast("נרשמת לאירוע. חיוב נפרד של "+pr.p+" ₪ (בהדגמה התשלום מדומה)")}
+function evBox(v){
+  var d=pd(v.date),reg=cur&&v.regs&&v.regs[cur],pr=priceAt(v),s='<div class="box" style="border-inline-start:5px solid #b8336a"><b>🎉 '+esc(v.title)+'</b><div class="meta">'+DAYS[d.getDay()]+' '+fd(d)+' · '+v.h+':00–'+v.e+':00 · '+esc(evWhere(v))+'</div><div class="meta">'+esc(evPeople(v))+'</div>';
+  if(reg)s+='<div class="note" style="margin:8px 0 4px">נרשמת לאירוע. חויבת '+reg.p+' ₪</div>';
+  else if(pr)s+='<div style="margin:8px 0 6px">המחיר כעת: <b>'+pr.p+' ₪</b>'+(pr.next?' · יעלה ל-'+pr.next.price+' ₪ ב-'+fd(pd(pr.next.from)):' · זה המחיר האחרון')+'</div><button class="go" data-evreg="'+v.id+'">הרשמה לאירוע</button>';
+  else s+='<div class="meta" style="margin-top:6px">ההרשמה לאירוע לא פתוחה כעת</div>';
+  return s+'<div class="meta" style="margin-top:6px">בזמן האירוע אין שיעורים בסטודיו.</div></div>'}
+function eventsNote(){var t0=today0();return EVS.filter(function(v){return v.invited&&pd(v.date)>=t0}).sort(function(a,b){return pd(a.date)-pd(b.date)}).slice(0,3).map(evBox).join("")}
+function eventsMine(){
+  var u=cur?EVS.filter(function(v){return v.regs&&v.regs[cur]}):[];if(!u.length)return "";
+  return '<div class="box"><b>האירועים שלי</b>'+u.map(function(v){var d=pd(v.date);return '<div class="meta">🎉 '+esc(v.title)+' · '+fd(d)+' · '+v.h+':00 · שולם '+v.regs[cur].p+' ₪</div>'}).join("")+'</div>'}
+function evRemList(f){
+  var d=f.date?pd(f.date):null,t0=today0(),n=Object.keys(U).length,reg=0,v=f.id?EVS.filter(function(x){return x.id===f.id})[0]:null;if(v)reg=Object.keys(v.regs||{}).length;
+  if(!d||!f.rem.length)return '<div class="meta">לא הוגדרו תזכורות</div>';
+  var pr=priceAt({tiers:f.tiers},t0),ex=pr?'המחיר כעת '+pr.p+' ₪'+(pr.next?', יעלה ל-'+pr.next.price+' ₪ ב-'+fd(pd(pr.next.from)):''):'';
+  return f.rem.slice().sort(function(a,b){return b-a}).map(function(k){var sd=addDays(d,-k),st=sd<t0?"נשלחה":(iso(sd)===iso(t0)?"נשלחת היום":"מתוזמנת");
+    return '<div class="meta">'+(k===0?'ביום האירוע בבוקר':k+' ימים לפני')+' ('+fd(sd)+') · '+st+' · '+n+' נמענים</div>'}).join("")
+    +'<div class="note" style="margin-top:8px"><b>למי שעוד לא נרשם:</b> '+esc(f.title||"האירוע")+' מתקרב. '+ex+'. ההרשמה באפליקציה.<br><b>למי שנרשם:</b> תזכורת: '+esc(f.title||"האירוע")+' בתאריך '+fd(d)+' בשעה '+f.h+':00. נתראה!</div>'}
+function evFormHtml(){
+  var f=EVF,v=f.id?EVS.filter(function(x){return x.id===f.id})[0]:null,aff=evAffected(f);
+  var hrs=function(sel){var o="";for(var h=8;h<=24;h++)o+='<option value="'+h+'"'+(+sel===h?" selected":"")+'>'+h+':00</option>';return o};
+  var s='<h2>'+(f.id?"עריכת אירוע":"אירוע חדש")+'</h2><div class="box">';
+  s+='<label class="f"><span>נושא האירוע</span><input class="in" id="v_title" type="text" value="'+esc(f.title)+'"></label>';
+  s+='<label class="f"><span>תאריך</span><input class="in" id="v_date" type="date" value="'+esc(f.date)+'"></label>';
+  s+='<div class="row" style="margin:0 0 12px"><label class="f" style="flex:1;margin:0"><span>התחלה</span><select class="in" id="v_h">'+hrs(f.h)+'</select></label><label class="f" style="flex:1;margin:0"><span>סיום</span><select class="in" id="v_e">'+hrs(f.e)+'</select></label></div>';
+  s+='<label class="f"><span>מקום</span><select class="in" id="v_venue">'+Object.keys(VEN).map(function(k){return '<option value="'+k+'"'+(f.venue===k?" selected":"")+'>'+VEN[k]+'</option>'}).join("")+'</select></label>';
+  if(f.venue==="ext")s+='<label class="f"><span>כתובת / שם המקום</span><input class="in" id="v_place" type="text" value="'+esc(f.place)+'"></label>';
+  s+='<div class="meta">מדריכים משתתפים</div><div class="chips" style="flex-wrap:wrap;margin:6px 0 12px">'+WHO.map(function(w){return '<button data-evt="'+w[0]+'" aria-pressed="'+(f.teachers.indexOf(w[0])>-1)+'">'+whoName(w[0])+'</button>'}).join("")+'</div>';
+  s+='<label class="f"><span>מדריכים אורחים (שמות)</span><input class="in" id="v_guests" type="text" value="'+esc(f.guests)+'"></label>';
+  if(aff.length)s+='<div class="note">בזמן האירוע יתבטלו '+aff.length+' שיעורים קבוצתיים: '+aff.map(function(c){return esc(title(c))}).join(", ")+'. כדאי להגדיר להם שיעורי השלמה.</div>';
+  s+='<div class="meta">תזכורות לכל התלמידים</div><div class="chips" style="flex-wrap:wrap;margin:6px 0 4px">'+[30,14,7,3,1,0].map(function(k){return '<button data-evr="'+k+'" aria-pressed="'+(f.rem.indexOf(k)>-1)+'">'+(k===0?"ביום האירוע":k+" ימים לפני")+'</button>'}).join("")+'</div>';
+  s+='</div><h2>מדרגות מחיר</h2><div class="box"><div class="meta">המחיר עולה ככל שמתקרבים לאירוע, והמדרגה האחרונה מסתיימת ביום האירוע.</div>';
+  f.tiers.forEach(function(t,i){s+='<div class="row" style="align-items:center;margin:8px 0 0"><input class="in" type="date" id="vt_'+i+'_f" value="'+esc(t.from)+'" aria-label="מתאריך"><input class="in" type="date" id="vt_'+i+'_t" value="'+esc(t.to)+'" aria-label="עד תאריך"><input class="in" type="number" id="vt_'+i+'_p" value="'+esc(t.price)+'" aria-label="מחיר" style="max-width:90px"><button class="go in" data-evtdel="'+(i+1)+'" aria-label="מחיקת מדרגה">'+ic("trash",16)+'</button></div>'});
+  s+='<div class="row" style="margin-top:10px"><button class="go in" data-evtadd="1">הוספת מדרגה</button></div>';
+  s+='<div class="row" style="margin-top:10px;align-items:center"><input class="in" type="number" id="v_base" value="'+esc(f.base)+'" placeholder="מחיר בסיס" style="max-width:120px"><button class="go in" data-evauto="1">מדרגות אוטומטיות</button></div><div class="meta" style="margin-top:4px">מדרגות אוטומטיות: מחיר הבסיס עד 15 יום לפני, ואז עליות של 20%, 40% ו-60%. אפשר לערוך אחר כך.</div></div>';
+  if(f.err)s+='<div class="low" style="margin:10px 0">'+f.err+'</div>';
+  s+='<div class="row"><button class="go" data-evsave="1">שמירת אירוע</button><button class="go in" data-evcancel="1">סגירה</button></div>';
+  s+='<h2>תזכורות</h2><div class="box">'+evRemList(f)+'</div>';
+  if(v){
+    var n=Object.keys(U).length,regs=Object.keys(v.regs||{});
+    s+='<h2>הזמנה והרשמות</h2><div class="box">'+(v.invited?'<div class="meta">ההזמנה נשלחה בתאריך '+fd(new Date(v.invited))+'.'+new Date(v.invited).getFullYear()+' ל-'+n+' תלמידים</div>':'<button class="go" style="width:100%" data-evinvite="'+v.id+'">שליחת הזמנה לכל התלמידים ('+n+')</button>')
+      +'<div style="margin-top:10px"><b>נרשמו '+regs.length+' · חיוב כולל '+evTotal(v)+' ₪</b></div>'
+      +regs.map(function(k){var r=v.regs[k],u=U[k];return '<div class="meta">'+esc(u?u.first+" "+u.last:k)+' · '+r.p+' ₪ (מדרגה '+(r.tier+1)+') · נרשם/ה '+fd(pd(r.at))+' · חיוב נפרד: שולם</div>'}).join("")+'</div>';
+    s+='<button class="go in" style="width:100%;margin-top:10px" data-evdel="'+v.id+'">מחיקת אירוע</button>'}
+  return s}
+function evAdminHtml(){
+  var s=subtabs()+whoSel()+'<h2>אירועים</h2><div class="note">למנהלת בלבד. בזמן אירוע אין פעילות אחרת בסטודיו: שיעורים קבוצתיים בשעות האירוע מתבטלים אוטומטית, ולא ניתן לקבוע שיעורים פרטיים או שיעורי השלמה.</div>';
+  if(EVF)return s+evFormHtml();
+  s+='<button class="go" style="width:100%;margin-bottom:10px" data-evnew="1">אירוע חדש</button>';
+  if(!EVS.length)return s+'<div class="empty">עדיין אין אירועים.</div><button class="go in" style="width:100%" data-evdemo="1">יצירת אירוע לדוגמה</button>';
+  EVS.slice().sort(function(a,b){return pd(a.date)-pd(b.date)}).forEach(function(v){var d=pd(v.date);
+    s+='<div class="box" style="border-inline-start:5px solid #b8336a"><b>🎉 '+esc(v.title)+'</b><div class="meta">'+DAYS[d.getDay()]+' '+fd(d)+' · '+v.h+':00–'+v.e+':00 · '+esc(evWhere(v))+'</div><div class="meta">'+(v.invited?'הוזמנו':'טיוטה, ההזמנה טרם נשלחה')+' · נרשמו '+Object.keys(v.regs||{}).length+' · חיוב כולל '+evTotal(v)+' ₪</div><div class="row" style="margin-top:8px"><button class="go in" data-evedit="'+v.id+'">עריכה וניהול</button></div></div>'});
+  return s}
+var SS={c:-2},STNAMES={bl:"סלוניים ולטיניים",sa:"סלסה קובנית ורואדה",ws:"ווסט קוסט סווינג",li:"לינדי הופ",ta:"טנגו ארגנטינאי",ld:"לטין ליידיס"};
+function stRange(){var i=SS.c===-2?cyNow():SS.c;return i<0?[CYS[0][0],CYS[CYS.length-1][1],-1]:[CYS[i][0],CYS[i][1],i]}
+function stAge(d){if(!d)return 0;var b=new Date(d),t=new Date(),a=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))a--;return a}
+function stBars(rows,fmt){var mx=Math.max.apply(null,rows.map(function(r){return r.v}).concat([1]));return rows.map(function(r){return '<div class="bar"><span class="bl" title="'+esc(r.l)+'">'+esc(r.l)+'</span><div class="bt"><i style="width:'+Math.round(r.v/mx*100)+'%;background:'+(r.c||"var(--btn)")+'"></i></div><b>'+(fmt?fmt(r.v):r.v)+'</b></div>'}).join("")}
+function stKpi(l,v,sub){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</div>'}
+function stSec(t,b){return '<h2>'+t+'</h2><div class="box">'+b+'</div>'}
+function stUsers(){return Object.keys(U).map(function(k){return U[k]})}
+function stEnrolled(c){return c.taken+stUsers().filter(function(u){return u.reg&&u.reg[c.id]}).length}
+function stLessons(r){
+  var held=0,closed=0,evc=0,xc={};
+  for(var d=r[0];d<=r[1];d=addDays(d,1)){if(!inCycle(d))continue;var k=iso(d);
+    C.forEach(function(c){if(c.day!==d.getDay())return;
+      if(isClosed(d)){closed++;return}
+      var x=XC.filter(function(q){return q.cid===c.id&&q.d===k})[0];if(x){xc[x.r]=(xc[x.r]||0)+1;return}
+      if(evtAt(k,c.h)){evc++;return}
+      held++})}
+  var mk=MK.filter(function(m){var d=pd(m.d);return d>=r[0]&&d<=r[1]}).length,miss=0,a=r[2]<0?0:r[2],b=r[2]<0?CYS.length-1:r[2];
+  for(var i=a;i<=b;i++)cyProblems(i).forEach(function(q){miss+=Math.max(0,4-q.n)});
+  return{held:held,closed:closed,evc:evc,xc:xc,mk:mk,miss:miss}}
+function stSubs(us){var o=0,t={0:0,1:0,2:0},rev=[0,0,0];us.forEach(function(u){var n=Object.keys(u.reg||{}).length;if(!n)return;var k=n>=4?2:n>=2?1:0;t[k]++;rev[k]+=PRICE[k][0];o+=PRICE[k][0]});return{total:o,cnt:t,rev:rev}}
+function statsHtml(){
+  var fin=me==="rina",r=stRange(),i0=r[2],us=stUsers(),n=us.length,td=new Date();
+  var s=subtabs()+whoSel()+'<h2>סטטיסטיקות</h2><select id="stc" class="in" style="margin-bottom:10px" aria-label="תקופה"><option value="-1"'+(i0===-1?" selected":"")+'>כל התקופה</option>'+CYS.map(function(c,i){return '<option value="'+i+'"'+(i===i0?" selected":"")+'>מחזור '+(i+1)+' ('+fd(c[0])+'–'+fd(c[1])+')</option>'}).join("")+'</select>';
+  if(fin)s+='<div class="row" style="margin:0 0 10px"><button class="go in" data-stdemo="1">טעינת נתוני דוגמה</button><button class="go in" data-stclear="1">מחיקת נתוני דוגמה</button></div>';
+  s+='<div class="note">כל המדריכים רואים את הסטטיסטיקות. נתוני מחירים ותשלומים מוצגים למנהלת בלבד. התפוסה בקורסים כוללת נתוני דוגמה.</div>';
+  var Ls=stLessons(r),canc=Ls.closed+Ls.evc+Object.keys(Ls.xc).reduce(function(a,k){return a+Ls.xc[k]},0);
+  var body='<div class="kpis">'+stKpi("שיעורים שהתקיימו",Ls.held)+stKpi("שיעורים שבוטלו",canc)+stKpi("שיעורי השלמה",Ls.mk)+stKpi("שיעורים חסרים לקורסים",Ls.miss,Ls.miss?"נדרשים שיעורי השלמה":"הכול מלא")+'</div>';
+  var cr=[];if(Ls.closed)cr.push({l:"חג או חופשה",v:Ls.closed,c:"#d99a00"});if(Ls.evc)cr.push({l:"אירוע",v:Ls.evc,c:"#b8336a"});Object.keys(Ls.xc).forEach(function(k){cr.push({l:k,v:Ls.xc[k],c:"#a8481a"})});
+  body+=cr.length?'<div class="meta">סיבות ביטול</div>'+stBars(cr):'<div class="meta">אין ביטולים בתקופה</div>';
+  s+=stSec("שיעורים",body);
+  var fill=C.map(function(c){return{l:DAYS[c.day]+" "+c.h+":00 "+title(c),v:Math.min(100,Math.round(stEnrolled(c)/CAP*100)),c:SC[c.k]}}),avg=Math.round(fill.reduce(function(a,x){return a+x.v},0)/fill.length),full=C.filter(function(c){return stEnrolled(c)>=CAP}).length;
+  s+=stSec("תפוסה בקורסים",'<div class="kpis">'+stKpi("תפוסה ממוצעת",avg+"%")+stKpi("קורסים מלאים",full,"רשימת המתנה")+'</div>'+stBars(fill,function(v){return v+"%"}));
+  var sp=[];Object.keys(STNAMES).forEach(function(k){sp.push({l:STNAMES[k],v:C.filter(function(c){return c.k===k}).reduce(function(a,c){return a+stEnrolled(c)},0),c:SC[k]})});
+  s+=stSec("פופולריות הסגנונות (נרשמים לקורסים)",stBars(sp));
+  var tr=WHO.map(function(w){var g=0,m=0,p=0,v=0;for(var d=r[0];d<=r[1];d=addDays(d,1))evFor(d,w[0]).forEach(function(e){if(e.cancelled)return;if(e.kind==="g")g++;else if(e.kind==="m")m++;else if(e.kind==="v")v++;else p++});return{id:w[0],g:g,m:m,p:p,v:v}});
+  s+=stSec("עומס מדריכים",stBars(tr.map(function(x){return{l:whoName(x.id)+" ("+x.g+" קבוצתיים, "+x.p+" פרטיים"+(x.m?", "+x.m+" השלמה":"")+(x.v?", "+x.v+" אירוע":"")+")",v:x.g+x.m+x.p+x.v}})));
+  var pls=PL.filter(function(x){var d=pd(x.date);return d>=r[0]&&d<=r[1]}),pt=pls.filter(function(x){return x.type==="פרטי"}).length;
+  s+=stSec("שיעורים פרטיים",'<div class="kpis">'+stKpi("שיעורים פרטיים",pls.length)+stKpi("פרטי / חצי פרטי",pt+" / "+(pls.length-pt))+'</div>'+(pls.length?stBars([{l:"אולם קטן",v:pls.filter(function(x){return x.hall==="small"}).length},{l:"אולם גדול",v:pls.filter(function(x){return x.hall==="large"}).length}]):'<div class="meta">אין שיעורים פרטיים בתקופה</div>'));
+  var minors=us.filter(function(u){return stAge(u.dob)<18}).length,new30=us.filter(function(u){return u.created&&td-u.created<=30*864e5}).length,cps=us.reduce(function(a,u){return a+Object.keys(u.reg||{}).length},0);
+  body='<div class="kpis">'+stKpi("תלמידים רשומים",n)+stKpi("חדשים ב-30 הימים האחרונים",new30)+stKpi("קטינים",minors)+stKpi("קורסים לתלמיד (ממוצע)",n?(cps/n).toFixed(1):"0")+'</div>';
+  if(n){
+    var ab=[["עד 17",0,17],["18–29",18,29],["30–44",30,44],["45–59",45,59],["60+",60,200]].map(function(b){return{l:b[0],v:us.filter(function(u){var a=stAge(u.dob);return a>=b[1]&&a<=b[2]}).length}});
+    body+='<div class="meta">גילאים</div>'+stBars(ab)+'<div class="meta" style="margin-top:8px">ניסיון בריקוד</div>'+stBars(EXP.map(function(x){return{l:x,v:us.filter(function(u){return u.exp===x}).length}}))+'<div class="meta" style="margin-top:8px">איך שמעו עלינו</div>'+stBars(HOW.map(function(x){return{l:x,v:us.filter(function(u){return u.how===x}).length}}));
+    var mm=[];for(var i=5;i>=0;i--){var d0=new Date(td.getFullYear(),td.getMonth()-i,1),d1=new Date(td.getFullYear(),td.getMonth()-i+1,1);mm.push({l:HM[d0.getMonth()]+" "+d0.getFullYear(),v:us.filter(function(u){return u.created>=d0.getTime()&&u.created<d1.getTime()}).length})}
+    body+='<div class="meta" style="margin-top:8px">הרשמות חדשות לפי חודש</div>'+stBars(mm);
+    var dist=[["ללא קורס",0,0],["קורס אחד",1,1],["2–3 קורסים",2,3],["4 קורסים ומעלה",4,99]].map(function(b){return{l:b[0],v:us.filter(function(u){var k=Object.keys(u.reg||{}).length;return k>=b[1]&&k<=b[2]}).length}});
+    body+='<div class="meta" style="margin-top:8px">קורסים לתלמיד</div>'+stBars(dist);
+  }
+  s+=stSec("רקדנים",body);
+  var rb='';Object.keys(STNAMES).forEach(function(k){if(k==="ld")return;var L1=0,F1=0,B1=0,vl=0,vf=0,tr1=0,cv=0;us.forEach(function(u){var q=u.prof&&u.prof[k];if(q){if(q.role==="L")L1++;else if(q.role==="F")F1++;else if(q.role==="B")B1++;if(q.vl)vl++;if(q.vf)vf++}
+      if(u.trials&&u.trials[k]){tr1++;if(Object.keys(u.reg||{}).some(function(id){return cl(id).k===k}))cv++}});
+    rb+='<div style="margin:8px 0"><b>'+STNAMES[k]+'</b><div class="meta">מובילים '+L1+' · מובלים '+F1+' · שניהם '+B1+(Math.abs(L1-F1)>=3?' · <span class="low">פער בין התפקידים</span>':'')+'</div><div class="meta">מתנדבים להשלמה: '+vl+' כמובילים, '+vf+' כמובלים</div><div class="meta">שיעורי ניסיון: '+tr1+' · נרשמו לקורס: '+cv+(tr1?' ('+Math.round(cv/tr1*100)+'%)':'')+'</div></div>'});
+  s+=stSec("תפקידים, מתנדבים ושיעורי ניסיון לפי סגנון",rb);
+  var vr=Object.keys(V).map(function(k){return V[k]}),vn=vr.reduce(function(a,x){return a+x.need},0),vg=vr.reduce(function(a,x){return a+x.got},0);
+  s+=stSec("בקשות מתנדבים",'<div class="kpis">'+stKpi("בקשות",vr.length)+stKpi("מתנדבים שאישרו",vg,"מתוך "+vn+" שנדרשו")+'</div>');
+  var eb='';if(!EVS.length)eb='<div class="meta">אין אירועים</div>';
+  EVS.forEach(function(v){var rg=Object.keys(v.regs||{}),tc=v.tiers.map(function(t,i){return{l:"מדרגה "+(i+1)+" ("+fd(pd(t.from))+(t.to!==t.from?"–"+fd(pd(t.to)):"")+")"+(fin?" · "+t.price+" ₪":""),v:rg.filter(function(k){return v.regs[k].tier===i}).length}});
+    eb+='<div style="margin:8px 0"><b>🎉 '+esc(v.title)+'</b><div class="meta">נרשמו '+rg.length+(n?' ('+Math.round(rg.length/n*100)+'% מהתלמידים)':'')+(v.invited?'':' · טרם הוזמנו')+'</div>'+stBars(tc)+'</div>'});
+  s+=stSec("אירועים",eb);
+  if(!fin){s+=stSec("מחירים ותשלומים",'<div class="meta">נתוני מחירים ותשלומים זמינים למנהלת הסטודיו בלבד.</div>')}
+  else{
+    var sb=stSubs(us),evr=EVS.reduce(function(a,v){return a+evTotal(v)},0),pvr=pls.reduce(function(a,x){return a+x.total},0),tot=sb.total+evr+pvr;
+    var fb='<div class="kpis">'+stKpi("מנויי קורסים (הערכה למחזור)",sb.total+" ₪","לפי ההרשמות באפליקציה, ליחידים")+stKpi("אירועים",evr+" ₪")+stKpi("שיעורים פרטיים",pvr+" ₪","בתקופה שנבחרה")+stKpi("הכנסה ממוצעת לתלמיד",n?Math.round(tot/n)+" ₪":"0 ₪","מנוי למחזור + אירועים + פרטיים")+'</div>';
+    fb+='<div class="meta">הכנסה ממנויים לפי מדרגת מחיר</div>'+stBars([["קורס אחד",0],["2–3 קורסים",1],["4 קורסים ומעלה",2]].map(function(b){return{l:b[0]+" ("+sb.cnt[b[1]]+" תלמידים)",v:sb.rev[b[1]]}}),function(v){return v+" ₪"});
+    var pt2={};pls.forEach(function(x){pt2[x.t]=(pt2[x.t]||0)+x.total});
+    if(pls.length)fb+='<div class="meta" style="margin-top:8px">הכנסה משיעורים פרטיים לפי מדריך</div>'+stBars(Object.keys(pt2).map(function(k){return{l:whoName(k),v:pt2[k]}}),function(v){return v+" ₪"});
+    if(EVS.length)fb+='<div class="meta" style="margin-top:8px">הכנסה לפי אירוע</div>'+stBars(EVS.map(function(v){return{l:v.title,v:evTotal(v),c:"#b8336a"}}),function(v){return v+" ₪"});
+    fb+='<div class="meta" style="margin-top:8px">ההערכה מבוססת על הרשמות שנקלטו באפליקציה בלבד, ליחידים ובלי הנחות, זוגות ותשלום מראש.</div>';
+    s+=stSec("מחירים ותשלומים (מנהלת בלבד)",fb)}
+  return s}
+function stDemo(){
+  if(me!=="rina")return;var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  var FN=["נועה","איתי","מאיה","יונתן","שירה","עומר","תמר","דור","ליה","אורי","רוני","גל","הדר","אביב","יובל","מור"],LN=["כהן","לוי","מזרחי","פרץ","ביטון","אברהם","פרידמן","דהן","שמעון","חיון"],ids=WHO.map(function(w){return w[0]});
+  function pk(a){return a[Math.floor(rnd()*a.length)]}
+  if(!EVS.length)evDemo();var ev=EVS[0];if(!ev.invited)ev.invited=Date.now();
+  var cnts={};C.forEach(function(c){cnts[c.id]=stEnrolled(c)});
+  for(var i=0;i<48;i++){
+    var p="05090"+("00000"+i).slice(-5);if(U[p])continue;
+    var age=i%12===0?10+Math.floor(rnd()*7):18+Math.floor(rnd()*45);
+    var u={first:pk(FN),last:pk(LN),dob:iso(new Date(new Date().getFullYear()-age,Math.floor(rnd()*12),1+Math.floor(rnd()*27))),addr:"דוגמה",email:"",exp:pk(EXP),how:pk(HOW),gname:age<18?"הורה (דוגמה)":"",gphone:age<18?"0501234567":"",created:Date.now()-Math.floor(rnd()*190)*864e5,reg:{},prof:{},trials:{},demo:true};
+    var want=1+Math.floor(rnd()*4);
+    C.slice().sort(function(){return rnd()-.5}).forEach(function(c){
+      if(Object.keys(u.reg).length>=want||cnts[c.id]>=CAP)return;cnts[c.id]++;
+      if(c.k!=="ld"&&!u.prof[c.k]){var q=rnd();u.prof[c.k]={role:q<.42?"L":q<.84?"F":"B",vl:rnd()<.08,vf:rnd()<.08}}
+      u.reg[c.id]={role:c.k==="ld"?"":u.prof[c.k].role,conf:rnd()<.7?"y":(rnd()<.5?"n":"")}});
+    if(rnd()<.3){var tk=pk(Object.keys(STNAMES));u.trials[tk]={cid:"",label:"דוגמה"}}
+    if(rnd()<.4){var ti=Math.floor(rnd()*rnd()*ev.tiers.length);ev.regs=ev.regs||{};ev.regs[p]={p:ev.tiers[ti].price,at:ev.tiers[ti].from,tier:ti}}
+    U[p]=u}
+  for(var j=0;j<12;j++){
+    var d=addDays(CYS[0][0],Math.floor(rnd()*28));if(d.getDay()>4||isClosed(d))continue;var h=10+Math.floor(rnd()*7),t=pk(ids),k=iso(d);
+    if(PL.some(function(x){return x.date===k&&x.h===h&&(x.t===t||x.hall==="small")}))continue;
+    var np=pk([1,1,2,4]);PL.push({date:k,day:d.getDay(),h:h,hall:"small",t:t,names:["משתתף דוגמה"],type:np<=2?"פרטי":"חצי פרטי",total:np<=2?350:360,demo:true})}
+  save();saveCfg();render();toast("נטענו נתוני דוגמה")}
+function stClear(){
+  if(me!=="rina")return;var gone={};
+  Object.keys(U).forEach(function(k){if(U[k].demo){gone[k]=1;delete U[k]}});
+  EVS.forEach(function(v){Object.keys(v.regs||{}).forEach(function(k){if(gone[k])delete v.regs[k]})});
+  PL=PL.filter(function(x){return !x.demo});save();saveCfg();render();toast("נתוני הדוגמה נמחקו")}
+function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!ks.length)return "";return '<div class="box"><b>שיעורי ניסיון</b>'+ks.map(function(k){return '<div class="meta">'+(k==="ld"?"לטין ליידיס לנשים בלבד":ST[k])+' · '+u.trials[k].label+'</div>'}).join("")+'<div class="meta" style="margin-top:6px">להמשך ריקוד בסגנון יש להירשם לקורס מלא.</div></div>'}
+function renderNav(){
+  var t=[["sched","לוח שיעורים"],["mine","השיעורים שלי"],["prof","פרופיל"],["inst","מדריך"]];
+  $("nav").innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+ic(NI[x[0]],22)+'<span>'+x[1]+'</span></button>'}).join("");
+  var rb=$("regbtn");rb.innerHTML=ic(cur?"logout":"userplus",16)+(cur?"יציאה":"רישום");rb.dataset.reg=cur?"":"1";rb.dataset.logout=cur?"1":"";
+  document.querySelector("header p").textContent=cur&&U[cur]?"שלום, "+U[cur].first:"סטודיו לריקודי זוגות";
+  $("days").style.display=tab==="sched"?"flex":"none";
+  $("days").innerHTML=DAYS.map(function(d,i){return '<button role="tab" aria-selected="'+(i===day)+'" data-d="'+i+'">'+d+'</button>'}).join("");
+}
+function render0(){
+  renderNav();sbSave();var h="";
+  if((itab==="admin"||itab==="ev")&&me!=="rina")itab="cal";
+  if(tab==="inst"&&itab==="ev"&&me==="rina"){$("main").innerHTML=evAdminHtml();return}
+  if(tab==="inst"&&itab==="cal"){$("main").innerHTML=calHtml();return}
+  if(tab==="inst"&&itab==="st"){$("main").innerHTML=statsHtml();return}
+  if(tab==="inst"&&itab==="stu"){$("main").innerHTML=stuHtml();return}
+  if(tab==="inst"&&itab==="admin"&&me==="rina"){$("main").innerHTML=adminHtml();return}
+  if(tab==="sched"){
+    var ci0=cyNow(),cc=CYS[ci0];h+='<div class="note">'+(new Date()<cc[0]?"המחזור הבא":"המחזור הנוכחי")+': '+fd(cc[0])+' עד '+fd(cc[1])+' · 4 שיעורים לכל קורס.<br>שיעור קבוצתי ראשון חינם לתלמידים חדשים. מספרי המקומות בדוגמה בלבד.</div>';
+    h+=closeNote()+changesNote()+eventsNote();
+    C.filter(function(c){return c.day===day}).forEach(function(c){
+      var l=left(c),b=reg[c.id]?'<button class="go in" data-c="'+c.id+'">רשום/ה</button>':l<=0?'<button class="go wait" data-c="'+c.id+'">רשימת המתנה</button>':'<button class="go" data-c="'+c.id+'">הרשמה</button>';
+      var m=l<=0?"הקורס מלא":l<=3?'<span class="low">נשארו '+l+' מקומות</span>':l+" מקומות פנויים";
+      h+='<div class="cls" style="--sc:'+SC[c.k]+'"><span class="bdg" aria-hidden="true">'+SE[c.k]+'</span><div class="time">'+c.h+':00</div><div class="info"><b>'+title(c)+'</b><span class="meta">'+tchr(c)+' · '+m+'</span></div>'+b+'</div>';
+    });
+  }else if(tab==="mine"){
+    var mine=C.filter(function(c){return reg[c.id]}).sort(function(a,b){return a.day-b.day||a.h-b.h}),n=mine.length;
+    var p=n?PRICE[n>=4?2:n>=2?1:0][0]:0;
+    var dp=pre>=3?10:pre===2?5:0,tot=Math.round(p*pre*(100-dp)/100);
+    h+='<div class="box"><div class="meta">מחיר ליחיד למחזור של 4 שבועות, לפי המחירון</div><div class="p">'+(n?p+" ₪":"—")+'</div><div class="meta" style="margin:10px 0 6px">תשלום מראש (מספר מחזורים)</div><div class="chips">'+[1,2,3,6,13].map(function(x){return '<button data-pre="'+x+'" aria-pressed="'+(pre===x)+'">'+x+'</button>'}).join("")+'</div>'+(n&&pre>1?'<div class="meta" style="margin-top:8px">סה״כ '+tot+' ₪ אחרי הנחה של '+dp+'%</div>':'')+'</div>';
+    h+='<div class="note">ההרשמה לקורס היא למחזור של 4 שיעורים ומתחדשת עד שמבטלים. בבוקר כל שיעור מתקבלת הודעה לאישור הגעה. כאן אפשר לנסות את האישור.</div>';
+    var ci=cyNow(),lst='';for(var j=ci;j<Math.min(ci+4,13);j++){lst+='<div class="meta">מחזור '+(j+1)+': '+fd(CYS[j][0])+' עד '+fd(CYS[j][1])+(j>0&&gapDays(j)>0?' · '+gapDays(j)+' ימי חופשה לפניו':'')+'</div>'}
+    h+='<div class="box"><b>המחזורים הקרובים</b>'+lst+'</div>';
+    h+=trialsMine()+eventsMine();
+    if(!n)h+='<div class="empty">'+couple(120,90,"var(--btn)")+'<div>בלוח השיעורים בוחרים קורס ולוחצים על הרשמה.</div></div>';
+    mine.forEach(function(c){
+      var r=reg[c.id],cf=r.conf||"";
+      h+='<div class="cls" style="--sc:'+SC[c.k]+'"><span class="bdg" aria-hidden="true">'+SE[c.k]+'</span><div class="time">'+c.h+':00</div><div class="info"><b>'+title(c)+'</b><span class="meta">יום '+DAYS[c.day]+(r.role?" · "+RL[r.role]:"")+'</span></div><button class="go in" data-c="'+c.id+'">הרשמה</button>'+
+      '<div class="acts"><button class="go in'+(cf==="y"?" on":"")+'" data-cf="y|'+c.id+'">מגיע/ה</button><button class="go in'+(cf==="n"?" on":"")+'" data-cf="n|'+c.id+'">לא מגיע/ה</button></div></div>';
+    });
+  }else if(tab==="auth"){h+=authHtml()}
+  else if(tab==="prof"){
+    h+=profInfoHtml()+'<h2>התפקיד שלי בכל סגנון</h2><div class="note">התפקיד נקבע לפי סגנון. ההרשמה לקורס משתמשת בו אוטומטית.</div>';
+    Object.keys(ST).forEach(function(k){
+      var p=prof[k]||{};
+      h+='<div class="box"><b>'+ST[k]+'</b><div class="chips" style="margin:8px 0">'+["L","F","B"].map(function(r){return '<button data-pr="'+k+'|'+r+'" aria-pressed="'+(p.role===r)+'">'+RL[r]+'</button>'}).join("")+'</div>'+
+      '<div class="meta">מתנדב/ת להשלמות ללא תשלום:</div><label class="v"><input type="checkbox" data-vl="'+k+'" '+(p.vl?"checked":"")+'> כמוביל/ה</label><label class="v"><input type="checkbox" data-vf="'+k+'" '+(p.vf?"checked":"")+'> כמובל/ת</label></div>';
+    });
+  }else{
+    var c=cl(inst);
+    h+=subtabs()+'<h2>מסך מדריך</h2><div class="meta">מחובר/ת כ</div><select id="who" aria-label="מחובר/ת כ">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===me?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select><select id="sel" aria-label="בחירת שיעור">'+C.map(function(x){return '<option value="'+x.id+'"'+(x.id===inst?" selected":"")+'>'+DAYS[x.day]+" "+x.h+":00 · "+title(x)+'</option>'}).join("")+'</select>';
+    if(c.k==="ld"){h+='<div class="note">שיעור לנשים בלבד. אין צורך באיזון.</div>'}
+    else{
+      var r=roster(c),v=V[c.id],lk=r.lack==="L"?"מובילים":"מובלים";
+      h+='<div class="box"><div class="meta">מדריך/ה: '+tchr(c)+' · מאשרי הגעה</div><div class="grid"><div><b>'+r.L+'</b><span>מובילים</span></div><div><b>'+r.F+'</b><span>מובלים</span></div><div><b>'+r.X+'</b><span>שניהם</span></div><div><b>'+r.N+'</b><span>לא ענו</span></div></div>';
+      h+=r.need>=2?'<div class="low">נדרשים עוד '+r.need+' '+lk+' לאיזון</div>':r.need===1?'<div class="meta">פער קטן: חסר '+(r.lack==="L"?"מוביל":"מובל")+' אחד</div>':'<div class="meta">הכיתה מאוזנת</div>';
+      h+='</div>';
+      if(v&&v.got>=v.need)h+='<div class="note">הפער נסגר. '+v.got+' מתנדבים הצטרפו.</div>';
+      else if(v)h+='<div class="note">נשלחה בקשה ל-'+VOLN+' מתנדבים ('+lk+' ב'+ST[c.k]+'). אישרו: '+v.got+' מתוך '+v.need+'.</div><button class="go in" data-sim="'+c.id+'">הדמיה: מתנדב אישר</button>';
+      else h+=(canAct(c)?'':'<div class="note">רק '+tchr(c)+' או המנהלת יכולים לבקש מתנדבים לשיעור הזה.</div>')+'<button class="go" data-req="'+c.id+'"'+(r.need&&canAct(c)?"":" disabled")+'>בקשת '+(r.need||"")+' מתנדבים</button>';
+    }
+  }
+  if(tab==="inst")h+=privHtml();$("main").innerHTML=h;
+}
+function openSheet(c){
+  pick=c;var mine=reg[c.id],k=c.k,known=rolef(k);prole=known||"";
+  var s='<h2>'+SE[c.k]+' '+title(c)+'</h2><div class="meta">יום '+DAYS[c.day]+', '+c.h+':00</div>';
+  if(mine){s+='<p>את/ה רשום/ה למחזור הזה. ביטול ההרשמה תקף מהמחזור הבא.</p><div class="row"><button class="go in" id="no">סגירה</button><button class="go wait" data-x="'+c.id+'">ביטול הרשמה</button></div>'}
+  else{
+    if(k!=="ld"){
+      if(known)s+='<p>התפקיד שלך ב'+ST[k]+': <b>'+RL[known]+'</b> (משתנה בפרופיל)</p>';
+      else s+='<div class="meta" style="margin-top:12px">מה התפקיד שלך ב'+ST[k]+'?</div><div class="chips" id="chips" style="margin-top:6px">'+["L","F","B"].map(function(r){return '<button data-r="'+r+'" aria-pressed="false">'+RL[r]+'</button>'}).join("")+'</div>';
+    }
+    s+=trialHtml(c);s+='<p class="meta">ההרשמה היא למחזור של 4 שיעורים ומתחדשת עד שמבטלים.</p><div class="row"><button class="go in" id="no">סגירה</button><button class="go" id="ok"'+(k==="ld"||known?"":" disabled")+'>'+(left(c)<=0?"הצטרפות לרשימת המתנה":"הרשמה לקורס")+'</button></div>';
+  }
+  $("sheet").innerHTML=s;$("bg").classList.add("on");decorate();
+}
+function closeSheet(){$("bg").classList.remove("on")}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button");if(!t){if(e.target.id==="bg")closeSheet();return}
+  var D=t.dataset;
+  if(D.reg){goAuth("reg")}
+  else if(D.stdemo){stDemo()}
+  else if(D.stclear){stClear()}
+  else if(D.evnew){EVF=evBlank();render()}
+  else if(D.evdemo){evDemo()}
+  else if(D.evedit){EVF=evCopy(EVS.filter(function(x){return x.id===D.evedit})[0]);render()}
+  else if(D.evsave){evSave()}
+  else if(D.evcancel){EVF=null;render()}
+  else if(D.evinvite){evInvite(D.evinvite)}
+  else if(D.evdel){evDel(D.evdel)}
+  else if(D.evt){var i=EVF.teachers.indexOf(D.evt);if(i>-1)EVF.teachers.splice(i,1);else EVF.teachers.push(D.evt);render()}
+  else if(D.evr){var n=+D.evr,j=EVF.rem.indexOf(n);if(j>-1)EVF.rem.splice(j,1);else EVF.rem.push(n);render()}
+  else if(D.evtadd){var L=EVF.tiers[EVF.tiers.length-1];EVF.tiers.push({from:L&&L.to?iso(addDays(pd(L.to),1)):"",to:EVF.date||"",price:L?L.price:""});render()}
+  else if(D.evtdel){EVF.tiers.splice(+D.evtdel-1,1);render()}
+  else if(D.evauto){evAuto()}
+  else if(D.evreg){evReg(D.evreg)}
+  else if(D.cm){CV.mode=D.cm;render()}
+  else if(D.cn){calNav(+D.cn)}
+  else if(D.ctoday){calToday()}
+  else if(D.cd){CV.mode="day";CV.d=D.cd;render()}
+  else if(D.esave){saveEdit()}
+  else if(D.ecode){editCode()}
+  else if(D.estu){loadEF(D.estu,"staff");render()}
+  else if(D.eclose){EP="";EC="";render()}
+  else if(D.it){itab=D.it;render()}
+  else if(D.xadd){xAdd()}
+  else if(D.xdel){xDel(+D.xdel-1)}
+  else if(D.madd){mAdd()}
+  else if(D.mdel){mDel(+D.mdel-1)}
+  else if(D.mfill){mFill(D.mfill)}
+  else if(D.czadd){czAdd()}
+  else if(D.czdel){czDel(+D.czdel-1)}
+  else if(D.logout){logout()}
+  else if(D.amode){A.mode=D.amode;A.step="form";A.err="";A.note="";render()}
+  else if(D.amethod){A.method=D.amethod;A.step="form";A.err="";render()}
+  else if(D.areg){areg()}
+  else if(D.alogin){alogin()}
+  else if(D.acode){acode()}
+  else if(D.trial){doTrial(D.trial)}
+  else if(D.phall){pf.hall=D.phall;pf.err="";render()}
+  else if(D.pn){pf.n=+D.pn;render()}
+  else if(D.padd){addPriv()}
+  else if(D.pdel){PL.splice(+D.pdel-1,1);render()}
+  else if(D.t){if(!cur&&(D.t==="mine"||D.t==="prof"))goAuth("login","יש להתחבר או להירשם כדי להמשיך");else{tab=D.t;render()}}
+  else if(D.d!==undefined){day=+D.d;render()}
+  else if(D.c){if(!cur)goAuth("login","כדי להירשם לקורס יש להתחבר או להירשם");else openSheet(cl(D.c))}
+  else if(D.x){delete reg[D.x];save();closeSheet();render();toast("ההרשמה תבוטל מהמחזור הבא")}
+  else if(D.pre){pre=+D.pre;render()}
+  else if(D.cf){var a=D.cf.split("|");reg[a[1]].conf=reg[a[1]].conf===a[0]?"":a[0];save();render();toast(a[0]==="y"?"אישרת הגעה":"עדכנת שלא תגיע/י")}
+  else if(D.pr){var a=D.pr.split("|");prof[a[0]]=prof[a[0]]||{};prof[a[0]].role=a[1];save();render()}
+  else if(D.r){prole=D.r;[].forEach.call(document.querySelectorAll("#chips button"),function(b){b.setAttribute("aria-pressed",b===t)});$("ok").disabled=false}
+  else if(D.req){var c=cl(D.req),r=roster(c);V[c.id]={need:r.need,got:0,vr:r.lack};render();toast("הבקשה נשלחה למתנדבים")}
+  else if(D.sim){var v=V[D.sim];v.got=Math.min(v.need,v.got+1);render()}
+  else if(t.id==="no")closeSheet();
+  else if(t.id==="ok"){var w=left(pick)<=0,k=pick.k;if(k!=="ld"&&!rolef(k)){prof[k]=prof[k]||{};prof[k].role=prole}reg[pick.id]={role:k==="ld"?"":rolef(k),conf:""};save();closeSheet();render();toast(w?"נוספת לרשימת ההמתנה":"נרשמת לקורס למחזור")}
+});
+document.addEventListener("change",function(e){
+  var t=e.target,D=t.dataset;
+  if((t.id||"").indexOf("v_")===0||(t.id||"").indexOf("vt_")===0){evSet(t.id,t.value);if(["v_h","v_e","v_venue"].indexOf(t.id)>-1||(t.id==="v_date"&&(!t.value||isDateFull(t.value))))render()}
+  else if((t.id||"").indexOf("e_")===0){var wm=t.id==="e_dob"?isMinor(EF.dob):false;if(t.id==="e_code")EV.code=t.value;else EF[t.id.slice(2)]=t.value;if(t.id==="e_dob"&&(!t.value||isDateFull(t.value))&&isMinor(t.value)!==wm)render()}
+  else if(/^cy_\d+[ft]$/.test(t.id||"")){if(isDateFull(t.value))cySet(t.id,t.value)}
+  else if((t.id||"").indexOf("xf_")===0){XF[t.id.slice(3)]=t.value;XF.err=""}
+  else if((t.id||"").indexOf("mf_")===0){var k=t.id.slice(3);MF[k]=(k==="h")?+t.value:t.value;if(k==="cid")MF.t=tids(cl(t.value))[0];MF.err="";if(k==="cid")render()}
+  else if((t.id||"").indexOf("cz_")===0){CZ[t.id.slice(3)]=t.value}
+  else if((t.id||"").indexOf("a_")===0){var wm2=t.id==="a_dob"?isMinor(A.f.dob):false;A.f[t.id.slice(2)]=t.type==="checkbox"?t.checked:t.value;if(t.id==="a_dob"&&(!t.value||isDateFull(t.value))&&isMinor(t.value)!==wm2)render()}
+  else if(/^av\d$/.test(t.id)){avOf(me)[+t.id.slice(2)]=+t.value;pf.err="";render()}
+  else if(t.id==="pd"){pf.date=t.value;if(pf.err&&(!t.value||isDateFull(t.value))){pf.err="";render()}}
+  else if(t.id==="ph"){pf.h=+t.value;pf.err="";render()}
+  else if(t.id==="stc"){SS.c=+t.value;render()}
+  else if(t.id==="ct"){CV.t=t.value;render()}
+  else if(t.id==="who"){me=t.value;CV.t=me;render()}
+  else if(t.id==="sel"){inst=t.value;render()}
+  else if(D.vl!==undefined||D.vf!==undefined){var k=D.vl||D.vf;prof[k]=prof[k]||{};if(D.vl)prof[k].vl=t.checked;else prof[k].vf=t.checked;save()}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
+document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
+sbLoad(function(){render()});
+</script>
+</body>
+</html>
