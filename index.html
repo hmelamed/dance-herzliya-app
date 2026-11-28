@@ -131,12 +131,26 @@ function pconf(){
   if(o.some(function(x){return x.hall===pf.hall}))return "האולם תפוס בשעה הזו בשיעור פרטי אחר";
   if(o.some(function(x){return x.t===me}))return "יש לך כבר שיעור פרטי בשעה הזו";
   return ""}
-function addPriv(){
+async function addPriv(){
   var nm=pf.names.slice(0,pf.n).map(function(x){return x.trim()});
   if(nm.some(function(x){return !x})){pf.err="יש להזין שם לכל משתתף";return render()}
   var e=pconf();if(e){pf.err=e;return render()}
-  var i=pinfo(pf.n);pf.err="";PL.push({date:pf.date,day:pf.day,h:pf.h,hall:pf.hall,t:me,names:nm,type:i.t,total:i.total});
-  pf.names=["","","",""];render();toast("השיעור נקבע")}
+  var i=pinfo(pf.n),dbId=null;
+  if(sbClient&&staffById[me]){
+    var dt=pd(pf.date);dt.setHours(pf.h,0,0,0);
+    var res=await sbClient.rpc("book_private_lesson",{
+      p_teacher_id:staffById[me].id,
+      p_hall_name:HN[pf.hall],
+      p_starts_at:dt.toISOString(),
+      p_duration_min:55,
+      p_kind:pf.n<=2?"private":"semi_private",
+      p_note:nm.join(", ")
+    });
+    if(res.error){pf.err="שגיאה בקביעת השיעור: "+res.error.message;return render()}
+    dbId=res.data;
+  }
+  pf.err="";PL.push({dbId:dbId,date:pf.date,day:pf.day,h:pf.h,hall:pf.hall,t:me,names:nm,type:i.t,total:i.total});
+  pf.names=["","","",""];render();toast("השיעור נקבע ונשמר")}
 function privHtml(){
   var i=pinfo(pf.n),s=availHtml()+'<h2>שיעור פרטי</h2><div class="box"><div class="meta">מדריך/ה: '+whoName(me)+'</div><div class="row" style="margin:8px 0"><input class="in" type="date" id="pd" value="'+esc(pf.date)+'" aria-label="תאריך השיעור"><select id="ph" style="margin:0">';
   for(var h=9;h<=21;h++)s+='<option value="'+h+'"'+(h===pf.h?" selected":"")+'>'+h+':00</option>';
@@ -173,7 +187,9 @@ var g=new Date().getDay();if(g<5)day=g;
 // ===== Supabase Real Database Client (Phase A: Auth, Members, Courses, Enrollments, Roles) =====
 var SB={url:"https://crhlibtxesnartmrcnix.supabase.co",key:"sb_publishable_i_ZsJsQ0rSAiS4AAqT-cjA_dL9oRiR6"};
 var sbClient=window.supabase?window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
-var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[];
+var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={};
+function isAdmin(){return !!(myMember&&myMember.app_role==="admin")}
+function isStaff(){return !!(myMember&&(myMember.app_role==="admin"||myMember.app_role==="teacher"))}
 
 var EXP_TO_DB={"אין ניסיון":"none","מתחיל/ה (עד שנה)":"beginner","בינוני/ת (1–3 שנים)":"intermediate","מתקדם/ת (3+ שנים)":"advanced"};
 var EXP_FROM_DB={none:"אין ניסיון",beginner:"מתחיל/ה (עד שנה)",intermediate:"בינוני/ת (1–3 שנים)",advanced:"מתקדם/ת (3+ שנים)"};
@@ -247,8 +263,59 @@ async function sbLoadUser(authUser){
       if(k)trials[k]={cid:"",label:"נוצל"};
     });
     U[cur]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:reg,prof:prof,trials:trials,role:m.app_role};
-    if(m.app_role==="admin")me="rina";
+    if(isStaff()){
+      await sbLoadStaff();
+    }
   }catch(e){console.error("sbLoadUser error:",e)}
+}
+
+
+async function sbLoadStaff(){
+  if(!sbClient||!isStaff())return;
+  try{
+    var [mRes,eRes,rRes,avRes,plRes,hRes]=await Promise.all([
+      sbClient.from("members").select("*").order("created_at",{ascending:false}),
+      sbClient.from("enrollments").select("*").is("end_cycle",null),
+      sbClient.from("member_style_roles").select("*"),
+      sbClient.from("teacher_availability").select("*"),
+      sbClient.from("private_lessons").select("*").eq("status","booked").order("starts_at"),
+      sbClient.from("halls").select("*")
+    ]);
+    var hallById={};(hRes.data||[]).forEach(function(h){hallById[h.id]=h.name==="אולם גדול"?"large":"small"});
+    var enrByM={},rolByM={};
+    (eRes.data||[]).forEach(function(x){enrByM[x.member_id]=enrByM[x.member_id]||{};enrByM[x.member_id]["c"+x.course_id]={enrId:x.id,role:ROLE_FROM_DB[x.role]||"",conf:"",waitlisted:!!x.waitlisted}});
+    (rRes.data||[]).forEach(function(x){var k=styleKeyById[x.style_id];if(k){rolByM[x.member_id]=rolByM[x.member_id]||{};rolByM[x.member_id][k]={role:ROLE_FROM_DB[x.role]||"B",vl:!!x.volunteer_leader,vf:!!x.volunteer_follower}}});
+
+    var newWho=[];staffById={};staffKeyById={};
+    (mRes.data||[]).forEach(function(m){
+      if(m.app_role==="admin"||m.app_role==="teacher"){
+        var sk="m"+m.id;
+        staffById[sk]=m;staffKeyById[m.id]=sk;
+        newWho.push([sk,(m.first_name||m.full_name)+(m.app_role==="admin"?" (מנהלת)":"")]);
+      }else{
+        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role};
+      }
+    });
+    if(newWho.length){
+      WHO=newWho;
+      me=staffKeyById[myMember.id]||WHO[0][0];
+      CV.t=me;
+    }
+    AV={};
+    (avRes.data||[]).forEach(function(a){
+      var sk=staffKeyById[a.teacher_id];if(!sk||a.weekday>4)return;
+      if(!AV[sk])AV[sk]=[0,0,0,0,0];
+      var sh=parseInt(String(a.start_time).slice(0,2),10),eh=parseInt(String(a.end_time).slice(0,2),10);
+      var idx=1;
+      for(var j=1;j<AVP.length;j++){if(AVP[j][1]===sh&&AVP[j][2]===eh){idx=j;break}}
+      AV[sk][a.weekday]=idx;
+    });
+    PL=(plRes.data||[]).map(function(p){
+      var dt=new Date(p.starts_at),sk=staffKeyById[p.teacher_id]||me;
+      var names=(p.note||"").split(",").map(function(s){return s.trim()}).filter(Boolean);
+      return{dbId:p.id,date:iso(dt),day:dt.getDay(),h:dt.getHours(),hall:"small",t:sk,names:names.length?names:["משתתף"],type:p.kind==="semi_private"?"חצי פרטי":"פרטי",total:p.kind==="semi_private"?360:350};
+    });
+  }catch(e){console.error("sbLoadStaff error:",e)}
 }
 
 async function sbLoad(cb){
@@ -419,7 +486,7 @@ function levelWarn(c){
   return '<div class="note" style="border:1.5px solid var(--warn)">שיעור הניסיון מומלץ ברמה 1. ב'+c.level+' כדאי לוודא התאמה מול '+tchr(c)+' לפני ההגעה. אפשר להירשם וההרשמה תאושר.</div>'}
 function closeNote(){var t=new Date(),o=CL.filter(function(z){return pd(z.to)>=new Date(t.getFullYear(),t.getMonth(),t.getDate())}).slice(0,3);return o.map(function(z){return '<div class="note">סגור: '+fd(pd(z.from))+(z.to!==z.from?'–'+fd(pd(z.to)):'')+' · '+esc(z.r)+'</div>'}).join("")}
 var itab="cal",CZ={from:"",to:"",r:"חג",err:""};
-function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["st","סטטיסטיקות"]];if(me==="rina"){t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
+function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["st","סטטיסטיקות"]];if(isAdmin()){t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
 function whoSel(){return '<div class="meta">מחובר/ת כ</div><select id="who" aria-label="מחובר/ת כ">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===me?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>'}
 function evtAt(k,h){for(var i=0;i<EVS.length;i++){var v=EVS[i];if(v.date===k&&h>=v.h&&h<v.e)return v}return null}
 function isCancelled(c,d){var k=iso(d);return XC.some(function(x){return x.cid===c.id&&x.d===k})||(d.getDay()===c.day&&!!evtAt(k,c.h))}
@@ -430,21 +497,31 @@ function lessonsIn(c,i){var n=0,a=CYS[i][0],b=CYS[i][1],d=new Date(a.getFullYear
 function cyProblems(i){var o=[];C.forEach(function(c){var n=lessonsIn(c,i);if(n!==4)o.push({c:c,n:n})});return o}
 var CYERR="",XF={cid:"c0",d:"",r:"מחלת מדריך",err:""},MF={cid:"c0",d:"",h:19,hall:"large",t:"rina",err:""};
 function cOpt(sel){return C.map(function(c){return '<option value="'+c.id+'"'+(c.id===sel?" selected":"")+'>'+DAYS[c.day]+' '+c.h+':00 · '+title(c)+'</option>'}).join("")}
-function cySet(id,v){
-  if(me!=="rina")return;var m=/^cy_(\d+)([ft])$/.exec(id),i=+m[1],k=m[2]==="f"?"from":"to",old=CYR[i][k];
+async function cySet(id,v){
+  if(!isAdmin())return;var m=/^cy_(\d+)([ft])$/.exec(id),i=+m[1],k=m[2]==="f"?"from":"to",old=CYR[i][k];
   CYR[i][k]=v;var r=CYR[i],e="";
   if(!r.from||!r.to||pd(r.to)<pd(r.from))e="תאריך הסיום לא יכול להיות לפני תאריך ההתחלה";
   else if(i>0&&pd(r.from)<=pd(CYR[i-1].to))e="המחזור חייב להתחיל אחרי שהמחזור הקודם נגמר";
   else if(i<CYR.length-1&&pd(r.to)>=pd(CYR[i+1].from))e="המחזור חייב להיגמר לפני שהמחזור הבא מתחיל";
   if(e){CYR[i][k]=old;CYERR="מחזור "+(i+1)+": "+e;return render()}
-  CYERR="";buildCYS();saveCfg();render();toast("המחזור עודכן")}
-function czAdd(){
-  if(me!=="rina")return;
+  if(sbClient&&r.id){
+    var uRes=await sbClient.from("billing_cycles").update({starts_on:r.from,ends_on:r.to}).eq("id",r.id);
+    if(uRes.error){CYR[i][k]=old;CYERR="שגיאת שמירה: "+uRes.error.message;return render()}
+  }
+  CYERR="";buildCYS();saveCfg();render();toast("המחזור עודכן במסד הנתונים")}
+async function czAdd(){
+  if(!isAdmin())return;
   if(!CZ.from){CZ.err="יש לבחור תאריך התחלה";return render()}
   var to=CZ.to||CZ.from;if(pd(to)<pd(CZ.from)){CZ.err="תאריך הסיום לפני תאריך ההתחלה";return render()}
-  CL.push({from:CZ.from,to:to,r:CZ.r||"חג"});CL.sort(function(a,b){return pd(a.from)-pd(b.from)});
-  CZ.from="";CZ.to="";CZ.err="";saveCfg();render();toast("הסגירה נוספה. שיעורים בתאריכים האלה מתבטלים")}
-function czDel(i){if(me!=="rina")return;CL.splice(i,1);saveCfg();render();toast("הסגירה נמחקה")}
+  var newId=null;
+  if(sbClient){
+    var ins=await sbClient.from("closures").insert({starts_on:CZ.from,ends_on:to,reason:CZ.r||"חג"}).select().single();
+    if(ins.error){CZ.err="שגיאת שמירה: "+ins.error.message;return render()}
+    newId=ins.data.id;
+  }
+  CL.push({id:newId,from:CZ.from,to:to,r:CZ.r||"חג"});CL.sort(function(a,b){return pd(a.from)-pd(b.from)});
+  CZ.from="";CZ.to="";CZ.err="";saveCfg();render();toast("הסגירה נשמרה במסד הנתונים")}
+async function czDel(i){if(!isAdmin())return;var z=CL[i];if(sbClient&&z&&z.id){var dRes=await sbClient.from("closures").delete().eq("id",z.id);if(dRes.error){toast("שגיאה במחיקה: "+dRes.error.message);return}}CL.splice(i,1);saveCfg();render();toast("הסגירה נמחקה")}
 function xAdd(){
   if(me!=="rina")return;var c=cl(XF.cid);
   if(!XF.d){XF.err="יש לבחור תאריך";return render()}
@@ -518,8 +595,9 @@ function memberFormHtml(){
   s+=(EE?'<div class="low" style="margin-bottom:8px">'+EE+'</div>':'')+'<div class="row" style="margin-top:4px"><button class="go" data-esave="1">שמירת שינויים</button>'+(EC==="staff"?'<button class="go in" data-eclose="1">סגירה</button>':'')+'</div></div>';
   return s}
 function profInfoHtml(){if(!cur||!U[cur])return "";if(EP!==cur||EC!=="self")loadEF(cur,"self");return '<h2>הפרטים שלי</h2>'+memberFormHtml()}
-async function sbUpdateMember(f){
-  if(!sbClient||!myMember)return;
+async function sbUpdateMember(f,targetId){
+  var mid=targetId||(myMember&&myMember.id);
+  if(!sbClient||!mid)return;
   await sbClient.from("members").update({
     full_name:(f.first||"").trim()+" "+(f.last||"").trim(),
     first_name:(f.first||"").trim(),
@@ -531,10 +609,10 @@ async function sbUpdateMember(f){
     referral:f.how||null,
     guardian_name:isMinor(f.dob)?(f.gname||"").trim():null,
     guardian_phone:isMinor(f.dob)?cleanPhone(f.gphone):null
-  }).eq("id",myMember.id);
+  }).eq("id",mid);
 }
 function applyEdit(old,f,by){
-  if(by==="self")sbUpdateMember(f);
+  sbUpdateMember(f, by==="self"?(myMember&&myMember.id):(U[old]&&U[old].id));
   var u=U[old],np=cleanPhone(f.phone),ch=[];
   ["first","last","dob","addr","email","exp","how","gname","gphone"].forEach(function(k){var nv=String(f[k]||"").trim();if(k==="gphone")nv=cleanPhone(nv);if(String(u[k]||"")!==nv){u[k]=nv;ch.push(k)}});
   if(np!==old){ch.push("phone");U[np]=u;delete U[old];EVS.forEach(function(v){if(v.regs&&v.regs[old]){v.regs[np]=v.regs[old];delete v.regs[old]}});saveCfg();if(cur===old){cur=np;saveSess(np)}}
@@ -736,7 +814,7 @@ function stLessons(r){
   return{held:held,closed:closed,evc:evc,xc:xc,mk:mk,miss:miss}}
 function stSubs(us){var o=0,t={0:0,1:0,2:0},rev=[0,0,0];us.forEach(function(u){var n=Object.keys(u.reg||{}).length;if(!n)return;var k=n>=4?2:n>=2?1:0;t[k]++;rev[k]+=PRICE[k][0];o+=PRICE[k][0]});return{total:o,cnt:t,rev:rev}}
 function statsHtml(){
-  var fin=me==="rina",r=stRange(),i0=r[2],us=stUsers(),n=us.length,td=new Date();
+  var fin=isAdmin(),r=stRange(),i0=r[2],us=stUsers(),n=us.length,td=new Date();
   var s=subtabs()+whoSel()+'<h2>סטטיסטיקות</h2><select id="stc" class="in" style="margin-bottom:10px" aria-label="תקופה"><option value="-1"'+(i0===-1?" selected":"")+'>כל התקופה</option>'+CYS.map(function(c,i){return '<option value="'+i+'"'+(i===i0?" selected":"")+'>מחזור '+(i+1)+' ('+fd(c[0])+'–'+fd(c[1])+')</option>'}).join("")+'</select>';
   if(fin)s+='<div class="row" style="margin:0 0 10px"><button class="go in" data-stdemo="1">טעינת נתוני דוגמה</button><button class="go in" data-stclear="1">מחיקת נתוני דוגמה</button></div>';
   s+='<div class="note">כל המדריכים רואים את הסטטיסטיקות. נתוני מחירים ותשלומים מוצגים למנהלת בלבד. התפוסה בקורסים כוללת נתוני דוגמה.</div>';
@@ -815,7 +893,7 @@ function stClear(){
   PL=PL.filter(function(x){return !x.demo});save();saveCfg();render();toast("נתוני הדוגמה נמחקו")}
 function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!ks.length)return "";return '<div class="box"><b>שיעורי ניסיון</b>'+ks.map(function(k){return '<div class="meta">'+(k==="ld"?"לטין ליידיס לנשים בלבד":ST[k])+' · '+u.trials[k].label+'</div>'}).join("")+'<div class="meta" style="margin-top:6px">להמשך ריקוד בסגנון יש להירשם לקורס מלא.</div></div>'}
 function renderNav(){
-  var t=[["sched","לוח שיעורים"],["mine","השיעורים שלי"],["prof","פרופיל"],["inst","מדריך"]];
+  var t=[["sched","לוח שיעורים"],["mine","השיעורים שלי"],["prof","פרופיל"]];if(isStaff())t.push(["inst","מדריך"]);if(!isStaff()&&tab==="inst")tab="sched";
   $("nav").innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+ic(NI[x[0]],22)+'<span>'+x[1]+'</span></button>'}).join("");
   var rb=$("regbtn");rb.innerHTML=ic(cur?"logout":"userplus",16)+(cur?"יציאה":"רישום");rb.dataset.reg=cur?"":"1";rb.dataset.logout=cur?"1":"";
   document.querySelector("header p").textContent=cur&&U[cur]?"שלום, "+U[cur].first:"סטודיו לריקודי זוגות";
@@ -824,12 +902,12 @@ function renderNav(){
 }
 function render0(){
   renderNav();sbSave();var h="";
-  if((itab==="admin"||itab==="ev")&&me!=="rina")itab="cal";
-  if(tab==="inst"&&itab==="ev"&&me==="rina"){$("main").innerHTML=evAdminHtml();return}
+  if((itab==="admin"||itab==="ev")&&!isAdmin())itab="cal";
+  if(tab==="inst"&&itab==="ev"&&isAdmin()){$("main").innerHTML=evAdminHtml();return}
   if(tab==="inst"&&itab==="cal"){$("main").innerHTML=calHtml();return}
   if(tab==="inst"&&itab==="st"){$("main").innerHTML=statsHtml();return}
   if(tab==="inst"&&itab==="stu"){$("main").innerHTML=stuHtml();return}
-  if(tab==="inst"&&itab==="admin"&&me==="rina"){$("main").innerHTML=adminHtml();return}
+  if(tab==="inst"&&itab==="admin"&&isAdmin()){$("main").innerHTML=adminHtml();return}
   if(tab==="sched"){
     var ci0=cyNow(),cc=CYS[ci0];h+='<div class="note">'+(new Date()<cc[0]?"המחזור הבא":"המחזור הנוכחי")+': '+fd(cc[0])+' עד '+fd(cc[1])+' · 4 שיעורים לכל קורס.<br>שיעור קבוצתי ראשון חינם לתלמידים חדשים. מספרי המקומות בדוגמה בלבד.</div>';
     h+=closeNote()+changesNote()+eventsNote();
@@ -936,7 +1014,7 @@ document.addEventListener("click",function(e){
   else if(D.phall){pf.hall=D.phall;pf.err="";render()}
   else if(D.pn){pf.n=+D.pn;render()}
   else if(D.padd){addPriv()}
-  else if(D.pdel){PL.splice(+D.pdel-1,1);render()}
+  else if(D.pdel){cancelPriv(+D.pdel-1)}
   else if(D.t){if(!cur&&(D.t==="mine"||D.t==="prof"))goAuth("login","יש להתחבר או להירשם כדי להמשיך");else{tab=D.t;render()}}
   else if(D.d!==undefined){day=+D.d;render()}
   else if(D.c){if(!cur)goAuth("login","כדי להירשם לקורס יש להתחבר או להירשם");else openSheet(cl(D.c))}
@@ -959,7 +1037,7 @@ document.addEventListener("change",function(e){
   else if((t.id||"").indexOf("mf_")===0){var k=t.id.slice(3);MF[k]=(k==="h")?+t.value:t.value;if(k==="cid")MF.t=tids(cl(t.value))[0];MF.err="";if(k==="cid")render()}
   else if((t.id||"").indexOf("cz_")===0){CZ[t.id.slice(3)]=t.value}
   else if((t.id||"").indexOf("a_")===0){var wm2=t.id==="a_dob"?isMinor(A.f.dob):false;A.f[t.id.slice(2)]=t.type==="checkbox"?t.checked:t.value;if(t.id==="a_dob"&&(!t.value||isDateFull(t.value))&&isMinor(t.value)!==wm2)render()}
-  else if(/^av\d$/.test(t.id)){avOf(me)[+t.id.slice(2)]=+t.value;pf.err="";render()}
+  else if(/^av\d$/.test(t.id)){var wd=+t.id.slice(2),val=+t.value;avOf(me)[wd]=val;pf.err="";syncAvail(wd,val);render()}
   else if(t.id==="pd"){pf.date=t.value;if(pf.err&&(!t.value||isDateFull(t.value))){pf.err="";render()}}
   else if(t.id==="ph"){pf.h=+t.value;pf.err="";render()}
   else if(t.id==="stc"){SS.c=+t.value;render()}
@@ -1012,6 +1090,25 @@ async function doUnenroll(cid){
     if(c&&!r.waitlisted&&c.taken>0)c.taken--;
   }
   delete reg[cid];save();closeSheet();render();toast("ההרשמה בוטלה");
+}
+
+
+async function cancelPriv(idx){
+  var x=PL[idx];
+  if(sbClient&&x&&x.dbId){
+    var res=await sbClient.rpc("cancel_private_lesson",{p_lesson_id:x.dbId});
+    if(res.error){toast("שגיאה בביטול: "+res.error.message);return}
+  }
+  PL.splice(idx,1);render();toast("השיעור בוטל");
+}
+async function syncAvail(wd,presetIdx){
+  if(!sbClient||!staffById[me])return;
+  var tid=staffById[me].id,av=AVP[presetIdx];
+  await sbClient.from("teacher_availability").delete().eq("teacher_id",tid).eq("weekday",wd);
+  if(av&&av[1]>0){
+    var st=("0"+av[1]).slice(-2)+":00",et=("0"+av[2]).slice(-2)+":00";
+    await sbClient.from("teacher_availability").insert({teacher_id:tid,weekday:wd,start_time:st,end_time:et});
+  }
 }
 
 sbLoad(function(){render()});
