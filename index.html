@@ -85,6 +85,7 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 .stabs button{flex:1 1 28%}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header>
@@ -105,7 +106,7 @@ var C=raw.map(function(r,i){return{id:"c"+i,i:i,day:r[0],h:r[1],k:r[2],style:r[2
 var PRICE=[[265,480],[450,850],[550,1040]],pre=1;
 var me="rina",WHO=[["rina","רינה (מנהלת)"],["david","דיוויד"],["shlomi","שלומי"],["shiran","שירן"],["anna","אנה"],["sergei","סרגיי"],["roni","רוני"]];
 function tids(c){return c.k==="ta"?["david"]:c.k==="sa"?["shlomi"]:c.k==="ld"?["shiran"]:(c.k==="bl"&&c.level==="רמה 3")?["anna","sergei"]:["rina"]}
-function tchr(c){return {david:"דיוויד",shlomi:"שלומי",shiran:"שירן",anna:"אנה וסרגיי",rina:"רינה"}[tids(c)[0]]}
+function tchr(c){if(c&&c.tName)return c.tName;return {david:"דיוויד",shlomi:"שלומי",shiran:"שירן",anna:"אנה וסרגיי",rina:"רינה"}[tids(c)[0]]}
 function canAct(c){return me==="rina"||tids(c).indexOf(me)>-1}
 var PL=[],pf={date:"",day:0,h:19,hall:"small",n:1,names:["","","",""],err:""},HN={small:"אולם קטן",large:"אולם גדול"};
 function esc(x){return String(x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
@@ -169,41 +170,103 @@ try{
 }catch(e){}
 if(cur&&U[cur]){reg=U[cur].reg=U[cur].reg||{};prof=U[cur].prof=U[cur].prof||{}}else cur="";
 var g=new Date().getDay();if(g<5)day=g;
-// ===== Cloud sync (optional). Fill in the two values below to share data between devices. =====
+// ===== Supabase Real Database Client (Phase A: Auth, Members, Courses, Enrollments, Roles) =====
 var SB={url:"https://crhlibtxesnartmrcnix.supabase.co",key:"sb_publishable_i_ZsJsQ0rSAiS4AAqT-cjA_dL9oRiR6"};
-var SB_ID="main",sbLast="",sbT=null;
-function sbH(){return{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"}}
-function sbLoad(cb){
-  if(!SB.url){cb();return}
-  fetch(SB.url+"/rest/v1/demo_state?id=eq."+SB_ID+"&select=data",{headers:sbH()})
-    .then(function(r){return r.json()})
-    .then(function(rows){
-      if(rows&&rows[0]&&rows[0].data){
-        var d=rows[0].data;U=d.U||{};PL=(d.PL||[]).filter(function(x){return x.date});AV=d.AV||{};V=d.V||{};sbLast=JSON.stringify(d);
-        if(d.R){CYR=d.R;CL=d.C||[];XC=d.X||[];MK=d.M||[];buildCYS()}
-        EVS=d.E||[];
-        if(cur&&U[cur]){reg=U[cur].reg=U[cur].reg||{};prof=U[cur].prof=U[cur].prof||{}}else{cur="";reg={};prof={}}
+var sbClient=window.supabase?window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[];
+
+var EXP_TO_DB={"אין ניסיון":"none","מתחיל/ה (עד שנה)":"beginner","בינוני/ת (1–3 שנים)":"intermediate","מתקדם/ת (3+ שנים)":"advanced"};
+var EXP_FROM_DB={none:"אין ניסיון",beginner:"מתחיל/ה (עד שנה)",intermediate:"בינוני/ת (1–3 שנים)",advanced:"מתקדם/ת (3+ שנים)"};
+var ROLE_TO_DB={L:"leader",F:"follower",B:"both"};
+var ROLE_FROM_DB={leader:"L",follower:"F",both:"B"};
+var STYLE_KEY_BY_NAME={"סלוניים ולטיניים":"bl","סלסה קובנית ורואדה":"sa","ווסט קוסט סווינג":"ws","לינדי הופ":"li","טנגו ארגנטינאי":"ta","לטין ליידיס לנשים בלבד":"ld"};
+
+function sbSave(){} // replaced by direct table writes
+function save(){try{localStorage.setItem("dh-users",JSON.stringify(U))}catch(e){}}
+
+async function sbLoadPublic(){
+  if(!sbClient)return;
+  try{
+    var [cRes,bcRes,clRes]=await Promise.all([
+      sbClient.from("public_courses").select("*"),
+      sbClient.from("billing_cycles").select("*").order("starts_on"),
+      sbClient.from("closures").select("*").order("starts_on")
+    ]);
+    if(bcRes.data&&bcRes.data.length){
+      CYR=bcRes.data.map(function(b){return{id:b.id,from:b.starts_on,to:b.ends_on}});
+      cycleIds=bcRes.data.map(function(b){return b.id});
+      buildCYS();
+    }
+    if(clRes.data){
+      CL=clRes.data.map(function(z){return{id:z.id,from:z.starts_on,to:z.ends_on,r:z.reason||"חג"}});
+    }
+    if(cRes.data&&cRes.data.length){
+      styleIdMap={};styleKeyById={};
+      C=cRes.data.map(function(r,i){
+        var k=STYLE_KEY_BY_NAME[r.style_name]||"bl";
+        styleIdMap[k]=r.style_id;
+        styleKeyById[r.style_id]=k;
+        return{id:"c"+r.id,dbId:r.id,styleId:r.style_id,i:i,day:r.weekday,h:r.start_hour,k:k,style:r.style_name,level:r.level?("רמה "+r.level):"",taken:0,cap:r.capacity||20,tName:r.teacher_names||""};
+      });
+      if(C.length&&!cl(inst))inst=C[0].id;
+      var curCy=CYR[cyNow()];
+      if(curCy&&curCy.id){
+        var cntRes=await sbClient.rpc("course_enrollment_counts",{p_cycle_id:curCy.id});
+        if(cntRes.data){
+          var map={};cntRes.data.forEach(function(x){map[x.course_id]=Number(x.taken)||0});
+          C.forEach(function(c){c.taken=map[c.dbId]||0});
+        }
       }
-      cb()})
-    .catch(function(){cb()});
-}
-function sbSave(){
-  if(!SB.url)return;
-  var d={U:U,PL:PL,AV:AV,V:V,R:CYR,C:CL,X:XC,M:MK,E:EVS},str=JSON.stringify(d);
-  if(str===sbLast)return;
-  clearTimeout(sbT);
-  sbT=setTimeout(function(){
-    var h=sbH();h.Prefer="resolution=merge-duplicates";
-    fetch(SB.url+"/rest/v1/demo_state",{method:"POST",headers:h,body:JSON.stringify({id:SB_ID,data:d})})
-      .then(function(r){if(r.ok)sbLast=str}).catch(function(){});
-  },400);
+    }
+  }catch(e){console.error("sbLoadPublic error:",e)}
 }
 
-function save(){try{localStorage.setItem("dh-users",JSON.stringify(U))}catch(e){}}
+async function sbLoadUser(authUser){
+  if(!sbClient||!authUser){myMember=null;cur="";reg={};prof={};return}
+  try{
+    var mRes=await sbClient.from("members").select("*").eq("auth_user_id",authUser.id).maybeSingle();
+    if(!mRes.data){myMember=null;cur="";reg={};prof={};return}
+    var m=mRes.data;myMember=m;cur=m.phone;
+    var [rRes,eRes,tRes]=await Promise.all([
+      sbClient.from("member_style_roles").select("*").eq("member_id",m.id),
+      sbClient.from("enrollments").select("*").eq("member_id",m.id).is("end_cycle",null),
+      sbClient.from("trial_usage").select("*").eq("member_id",m.id)
+    ]);
+    prof={};
+    (rRes.data||[]).forEach(function(x){
+      var k=styleKeyById[x.style_id];
+      if(k)prof[k]={role:ROLE_FROM_DB[x.role]||"B",vl:!!x.volunteer_leader,vf:!!x.volunteer_follower};
+    });
+    reg={};
+    (eRes.data||[]).forEach(function(x){
+      reg["c"+x.course_id]={enrId:x.id,role:ROLE_FROM_DB[x.role]||"",conf:"",waitlisted:!!x.waitlisted};
+    });
+    var trials={};
+    (tRes.data||[]).forEach(function(x){
+      var k=styleKeyById[x.style_id];
+      if(k)trials[k]={cid:"",label:"נוצל"};
+    });
+    U[cur]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:reg,prof:prof,trials:trials,role:m.app_role};
+    if(m.app_role==="admin")me="rina";
+  }catch(e){console.error("sbLoadUser error:",e)}
+}
+
+async function sbLoad(cb){
+  await sbLoadPublic();
+  if(sbClient){
+    try{
+      var s=await sbClient.auth.getSession();
+      if(s.data&&s.data.session&&s.data.session.user){
+        await sbLoadUser(s.data.session.user);
+      }
+    }catch(e){}
+  }
+  cb();
+}
 function $(i){return document.getElementById(i)}
 function cl(id){return C.filter(function(c){return c.id===id})[0]}
 function title(c){return c.style+(c.level?" · "+c.level:"")}
-function left(c){return CAP-c.taken-(reg[c.id]?1:0)}
+function left(c){return (c.cap||CAP)-c.taken}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},2200)}
 function rolef(k){return prof[k]&&prof[k].role}
 function roster(c){
@@ -274,35 +337,61 @@ function authHtml(){
   s+='<label class="ck"><input type="checkbox" id="a_terms"'+(f.terms?' checked':'')+'><span>קראתי ואני מסכים/ה לתקנון הסטודיו ולמדיניות הפרטיות</span></label>'+e+'<button class="go" style="width:100%" data-areg="1">'+(A.method==="email"?"סיום רישום וכניסה":"המשך לאימות טלפון")+'</button><p class="meta" style="text-align:center">כבר רשום/ה? <button class="go in" data-amode="login">כניסה</button></p>';
   return s}
 function goAuth(mode,note){tab="auth";A.mode=mode;A.step="form";A.err="";A.note=note||"";render();window.scrollTo(0,0)}
-function logout(){cur="";reg={};prof={};try{localStorage.removeItem("dh-sess")}catch(e){}tab="sched";render();toast("התנתקת")}
-function areg(){
+async function logout(){if(sbClient){try{await sbClient.auth.signOut()}catch(e){}}myMember=null;cur="";reg={};prof={};try{localStorage.removeItem("dh-sess")}catch(e){}tab="sched";await sbLoadPublic();render();toast("התנתקת")}
+async function areg(){
   var f=A.f,p=cleanPhone(f.phone),em=(f.email||"").trim().toLowerCase(),e="";
   if(!(f.first||"").trim()||!(f.last||"").trim())e="יש להזין שם פרטי ושם משפחה";
   else if(!isDateFull(f.dob)||new Date(f.dob)>new Date())e="יש להזין תאריך לידה תקין";
   else if(!/^05\d{8}$/.test(p))e="יש להזין מספר נייד תקין (05X-XXXXXXX)";
   else if(!(f.addr||"").trim())e="יש להזין כתובת";
   else if(A.method==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))e="יש להזין כתובת אימייל תקינה";
-  else if(em&&findByEmail(em))e="כתובת האימייל כבר רשומה במערכת";
   else if(A.method==="email"&&(f.pass||"").length<6)e="הסיסמה חייבת להכיל לפחות 6 תווים";
   else if(A.method==="email"&&f.pass!==f.pass2)e="הסיסמאות אינן תואמות";
   else if(!f.exp)e="יש לבחור את הניסיון בריקוד";
   else if(isMinor(f.dob)&&(!(f.gname||"").trim()||!/^05\d{8}$/.test(cleanPhone(f.gphone))))e="למשתתפים מתחת לגיל 18 יש להזין שם וטלפון נייד של ההורה";
   else if(isMinor(f.dob)&&!f.guard)e="למשתתפים מתחת לגיל 18 נדרש אישור הורה או אפוטרופוס";
   else if(!f.terms)e="יש לאשר את התקנון";
-  else if(U[p])e="המספר כבר רשום. אפשר להיכנס.";
   if(e){A.err=e;return render()}
-  if(A.method==="email"){
-    U[p]={first:f.first.trim(),last:f.last.trim(),dob:f.dob,addr:f.addr.trim(),email:em,pass:f.pass,exp:f.exp,how:f.how||"",gname:(f.gname||"").trim(),gphone:cleanPhone(f.gphone),created:Date.now(),reg:{},prof:{},trials:{}};
-    return login(p);
+  if(A.method==="email"&&sbClient){
+    toast("רושם משתמש...");
+    var res=await sbClient.auth.signUp({email:em,password:f.pass});
+    if(res.error){A.err="שגיאת רישום: "+res.error.message;return render()}
+    var user=res.data&&res.data.user;
+    if(!user){A.err="לא התקבל משתמש. בדוק ש-Confirm email כבוי ב-Supabase.";return render()}
+    var ins=await sbClient.from("members").insert({
+      auth_user_id:user.id,
+      full_name:f.first.trim()+" "+f.last.trim(),
+      first_name:f.first.trim(),
+      last_name:f.last.trim(),
+      phone:p,
+      email:em,
+      address:f.addr.trim(),
+      birth_date:f.dob,
+      dance_experience:EXP_TO_DB[f.exp]||"none",
+      referral:f.how||null,
+      guardian_name:isMinor(f.dob)?(f.gname||"").trim():null,
+      guardian_phone:isMinor(f.dob)?cleanPhone(f.gphone):null,
+      guardian_consent:isMinor(f.dob)?!!f.guard:false,
+      terms_accepted_at:new Date().toISOString(),
+      app_role:"member"
+    });
+    if(ins.error){A.err="שגיאה בשמירת הפרופיל (ייתכן שמספר הטלפון כבר רשום): "+ins.error.message;return render()}
+    await sbLoadUser(user);
+    A.f={};A.step="form";A.err="";tab="sched";render();toast("ברוך/ה הבא/ה, "+U[cur].first);
+    return;
   }
   A.phone=p;A.pending="reg";A.step="code";A.err="";f.code="";render()}
-function alogin(){
-  if(A.method==="email"){
-    var em=(A.f.email||"").trim().toLowerCase(),pass=A.f.pass||"",p=findByEmail(em);
-    if(!em||!p){A.err="אימייל או סיסמה שגויים";return render()}
-    if(!U[p].pass){A.err="החשבון נרשם עם טלפון בלבד. יש להתחבר באמצעות קוד SMS.";return render()}
-    if(U[p].pass!==pass){A.err="אימייל או סיסמה שגויים";return render()}
-    return login(p);
+async function alogin(){
+  if(A.method==="email"&&sbClient){
+    var em=(A.f.email||"").trim().toLowerCase(),pass=A.f.pass||"";
+    if(!em||!pass){A.err="יש להזין אימייל וסיסמה";return render()}
+    toast("מתחבר...");
+    var res=await sbClient.auth.signInWithPassword({email:em,password:pass});
+    if(res.error){A.err="אימייל או סיסמה שגויים";return render()}
+    await sbLoadUser(res.data.user);
+    if(!cur){A.err="החשבון קיים אך חסר פרופיל חבר.";return render()}
+    A.f={};A.step="form";A.err="";tab="sched";render();toast("שלום, "+U[cur].first);
+    return;
   }
   var p=cleanPhone(A.f.phone);
   if(!/^05\d{8}$/.test(p)){A.err="יש להזין מספר נייד תקין (05X-XXXXXXX)";return render()}
@@ -429,7 +518,23 @@ function memberFormHtml(){
   s+=(EE?'<div class="low" style="margin-bottom:8px">'+EE+'</div>':'')+'<div class="row" style="margin-top:4px"><button class="go" data-esave="1">שמירת שינויים</button>'+(EC==="staff"?'<button class="go in" data-eclose="1">סגירה</button>':'')+'</div></div>';
   return s}
 function profInfoHtml(){if(!cur||!U[cur])return "";if(EP!==cur||EC!=="self")loadEF(cur,"self");return '<h2>הפרטים שלי</h2>'+memberFormHtml()}
+async function sbUpdateMember(f){
+  if(!sbClient||!myMember)return;
+  await sbClient.from("members").update({
+    full_name:(f.first||"").trim()+" "+(f.last||"").trim(),
+    first_name:(f.first||"").trim(),
+    last_name:(f.last||"").trim(),
+    birth_date:f.dob,
+    address:(f.addr||"").trim(),
+    email:(f.email||"").trim().toLowerCase()||null,
+    dance_experience:EXP_TO_DB[f.exp]||"none",
+    referral:f.how||null,
+    guardian_name:isMinor(f.dob)?(f.gname||"").trim():null,
+    guardian_phone:isMinor(f.dob)?cleanPhone(f.gphone):null
+  }).eq("id",myMember.id);
+}
 function applyEdit(old,f,by){
+  if(by==="self")sbUpdateMember(f);
   var u=U[old],np=cleanPhone(f.phone),ch=[];
   ["first","last","dob","addr","email","exp","how","gname","gphone"].forEach(function(k){var nv=String(f[k]||"").trim();if(k==="gphone")nv=cleanPhone(nv);if(String(u[k]||"")!==nv){u[k]=nv;ch.push(k)}});
   if(np!==old){ch.push("phone");U[np]=u;delete U[old];EVS.forEach(function(v){if(v.regs&&v.regs[old]){v.regs[np]=v.regs[old];delete v.regs[old]}});saveCfg();if(cur===old){cur=np;saveSess(np)}}
@@ -835,15 +940,15 @@ document.addEventListener("click",function(e){
   else if(D.t){if(!cur&&(D.t==="mine"||D.t==="prof"))goAuth("login","יש להתחבר או להירשם כדי להמשיך");else{tab=D.t;render()}}
   else if(D.d!==undefined){day=+D.d;render()}
   else if(D.c){if(!cur)goAuth("login","כדי להירשם לקורס יש להתחבר או להירשם");else openSheet(cl(D.c))}
-  else if(D.x){delete reg[D.x];save();closeSheet();render();toast("ההרשמה תבוטל מהמחזור הבא")}
+  else if(D.x){doUnenroll(D.x)}
   else if(D.pre){pre=+D.pre;render()}
   else if(D.cf){var a=D.cf.split("|");reg[a[1]].conf=reg[a[1]].conf===a[0]?"":a[0];save();render();toast(a[0]==="y"?"אישרת הגעה":"עדכנת שלא תגיע/י")}
-  else if(D.pr){var a=D.pr.split("|");prof[a[0]]=prof[a[0]]||{};prof[a[0]].role=a[1];save();render()}
+  else if(D.pr){var a=D.pr.split("|");prof[a[0]]=prof[a[0]]||{};prof[a[0]].role=a[1];save();syncStyleRole(a[0]);render()}
   else if(D.r){prole=D.r;[].forEach.call(document.querySelectorAll("#chips button"),function(b){b.setAttribute("aria-pressed",b===t)});$("ok").disabled=false}
   else if(D.req){var c=cl(D.req),r=roster(c);V[c.id]={need:r.need,got:0,vr:r.lack};render();toast("הבקשה נשלחה למתנדבים")}
   else if(D.sim){var v=V[D.sim];v.got=Math.min(v.need,v.got+1);render()}
   else if(t.id==="no")closeSheet();
-  else if(t.id==="ok"){var w=left(pick)<=0,k=pick.k;if(k!=="ld"&&!rolef(k)){prof[k]=prof[k]||{};prof[k].role=prole}reg[pick.id]={role:k==="ld"?"":rolef(k),conf:""};save();closeSheet();render();toast(w?"נוספת לרשימת ההמתנה":"נרשמת לקורס למחזור")}
+  else if(t.id==="ok"){doEnroll(pick)}
 });
 document.addEventListener("change",function(e){
   var t=e.target,D=t.dataset;
@@ -861,10 +966,54 @@ document.addEventListener("change",function(e){
   else if(t.id==="ct"){CV.t=t.value;render()}
   else if(t.id==="who"){me=t.value;CV.t=me;render()}
   else if(t.id==="sel"){inst=t.value;render()}
-  else if(D.vl!==undefined||D.vf!==undefined){var k=D.vl||D.vf;prof[k]=prof[k]||{};if(D.vl)prof[k].vl=t.checked;else prof[k].vf=t.checked;save()}
+  else if(D.vl!==undefined||D.vf!==undefined){var k=D.vl||D.vf;prof[k]=prof[k]||{};if(D.vl)prof[k].vl=t.checked;else prof[k].vf=t.checked;save();syncStyleRole(k)}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
 document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
+
+async function syncStyleRole(k){
+  if(!sbClient||!myMember||!styleIdMap[k])return;
+  var p=prof[k]||{};
+  await sbClient.from("member_style_roles").upsert({
+    member_id:myMember.id,
+    style_id:styleIdMap[k],
+    role:ROLE_TO_DB[p.role]||"both",
+    volunteer_leader:!!p.vl,
+    volunteer_follower:!!p.vf
+  },{onConflict:"member_id,style_id"});
+}
+async function doEnroll(c){
+  var w=left(c)<=0,k=c.k;
+  if(k!=="ld"&&!rolef(k)){prof[k]=prof[k]||{};prof[k].role=prole;await syncStyleRole(k)}
+  var rKey=k==="ld"?"B":(rolef(k)||"B");
+  if(sbClient&&myMember&&c.dbId){
+    var curCy=CYR[cyNow()];
+    if(!curCy||!curCy.id){toast("לא נמצא מחזור פעיל");return}
+    var ins=await sbClient.from("enrollments").insert({
+      member_id:myMember.id,
+      course_id:c.dbId,
+      role:ROLE_TO_DB[rKey]||"both",
+      start_cycle:curCy.id,
+      waitlisted:w
+    }).select().single();
+    if(ins.error){toast("שגיאה בהרשמה: "+ins.error.message);return}
+    reg[c.id]={enrId:ins.data.id,role:k==="ld"?"":rolef(k),conf:"",waitlisted:w};
+    if(!w)c.taken=(c.taken||0)+1;
+  }else{
+    reg[c.id]={role:k==="ld"?"":rolef(k),conf:""};
+  }
+  save();closeSheet();render();toast(w?"נוספת לרשימת ההמתנה":"נרשמת לקורס למחזור");
+}
+async function doUnenroll(cid){
+  var r=reg[cid],c=cl(cid);
+  if(sbClient&&myMember&&r&&r.enrId){
+    var del=await sbClient.from("enrollments").delete().eq("id",r.enrId);
+    if(del.error){toast("שגיאה בביטול: "+del.error.message);return}
+    if(c&&!r.waitlisted&&c.taken>0)c.taken--;
+  }
+  delete reg[cid];save();closeSheet();render();toast("ההרשמה בוטלה");
+}
+
 sbLoad(function(){render()});
 </script>
 </body>
