@@ -615,7 +615,47 @@ function memberFormHtml(){
   if(isMinor(f.dob))s+=efield("gname","שם ההורה / האפוטרופוס","text",f.gname)+efield("gphone","טלפון ההורה / האפוטרופוס","tel",f.gphone,"05X-XXXXXXX");
   s+=(EE?'<div class="low" style="margin-bottom:8px">'+EE+'</div>':'')+'<div class="row" style="margin-top:4px"><button class="go" data-esave="1">שמירת שינויים</button>'+(EC==="staff"?'<button class="go in" data-eclose="1">סגירה</button>':'')+'</div></div>';
   return s}
-function profInfoHtml(){if(!cur||!U[cur])return "";if(EP!==cur||EC!=="self")loadEF(cur,"self");return '<h2>הפרטים שלי</h2>'+memberFormHtml()}
+var CR={open:false,email:"",pass:"",pass2:"",err:"",ok:""};
+function credHtml(){
+  if(!cur||!U[cur])return "";
+  if(!CR.open)return '<div class="box"><div class="row" style="margin:0;align-items:center"><div class="info"><b>פרטי התחברות</b><div class="meta">'+esc(U[cur].email||"ללא אימייל")+' · סיסמה</div></div><button class="go in" data-crtoggle="1">שינוי אימייל / סיסמה</button></div></div>';
+  var s='<div class="box"><b>שינוי אימייל / סיסמה</b><div class="meta" style="margin-bottom:10px">אפשר לשנות רק אימייל, רק סיסמה, או את שניהם יחד.</div>';
+  s+='<label class="f"><span>אימייל להתחברות</span><input class="in" id="cr_email" type="email" value="'+esc(CR.email)+'" placeholder="name@example.com"></label>';
+  s+='<label class="f"><span>סיסמה חדשה (לפחות 6 תווים, להשאיר ריק ללא שינוי)</span><input class="in" id="cr_pass" type="password" value="'+esc(CR.pass)+'"></label>';
+  s+='<label class="f"><span>אימות סיסמה חדשה</span><input class="in" id="cr_pass2" type="password" value="'+esc(CR.pass2)+'"></label>';
+  if(CR.err)s+='<div class="low" style="margin-bottom:8px">'+CR.err+'</div>';
+  if(CR.ok)s+='<div class="note" style="margin-bottom:8px">'+CR.ok+'</div>';
+  s+='<div class="row" style="margin-top:4px"><button class="go" data-crsave="1">שמירת פרטי התחברות</button><button class="go in" data-crtoggle="1">סגירה</button></div></div>';
+  return s;
+}
+async function saveCreds(){
+  if(!cur||!U[cur])return;
+  var em=(CR.email||"").trim().toLowerCase(),oldEm=(U[cur].email||"").trim().toLowerCase();
+  var p1=CR.pass||"",p2=CR.pass2||"",chEmail=em&&em!==oldEm,chPass=p1.length>0;
+  if(!chEmail&&!chPass){CR.err="לא בוצעו שינויים באימייל או בסיסמה";CR.ok="";return render()}
+  if(chEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){CR.err="יש להזין כתובת אימייל תקינה";CR.ok="";return render()}
+  if(chPass&&p1.length<6){CR.err="הסיסמה החדשה חייבת להכיל לפחות 6 תווים";CR.ok="";return render()}
+  if(chPass&&p1!==p2){CR.err="הסיסמאות אינן תואמות";CR.ok="";return render()}
+  CR.err="";CR.ok="";
+  if(sbClient){
+    var payload={};
+    if(chEmail)payload.email=em;
+    if(chPass)payload.password=p1;
+    toast("מעדכן פרטי התחברות...");
+    var r=await sbClient.auth.updateUser(payload);
+    if(r.error){CR.err="שגיאה בעדכון: "+r.error.message;return render()}
+    if(chEmail&&myMember){
+      await sbClient.from("members").update({email:em}).eq("id",myMember.id);
+      U[cur].email=em;EF.email=em;
+    }
+  }else if(chEmail){
+    U[cur].email=em;EF.email=em;
+  }
+  CR.pass="";CR.pass2="";CR.open=false;
+  render();
+  toast(chEmail&&chPass?"האימייל והסיסמה עודכנו":(chEmail?"האימייל עודכן":"הסיסמה עודכנה בהצלחה"));
+}
+function profInfoHtml(){if(!cur||!U[cur])return "";if(EP!==cur||EC!=="self")loadEF(cur,"self");return '<h2>הפרטים שלי</h2>'+credHtml()+memberFormHtml()}
 async function sbUpdateMember(f,targetId){
   var mid=targetId||(myMember&&myMember.id);
   if(!sbClient||!mid)return;
@@ -1047,6 +1087,8 @@ document.addEventListener("click",function(e){
   else if(D.areg){areg()}
   else if(D.alogin){alogin()}
   else if(D.areset){areset()}
+  else if(D.crtoggle){CR.open=!CR.open;if(CR.open){CR.email=(U[cur]&&U[cur].email)||"";CR.pass="";CR.pass2="";CR.err="";CR.ok=""}render()}
+  else if(D.crsave){saveCreds()}
   else if(D.acode){acode()}
   else if(D.trial){doTrial(D.trial)}
   else if(D.phall){pf.hall=D.phall;pf.err="";render()}
@@ -1085,7 +1127,7 @@ document.addEventListener("change",function(e){
   else if(D.vl!==undefined||D.vf!==undefined){var k=D.vl||D.vf;prof[k]=prof[k]||{};if(D.vl)prof[k].vl=t.checked;else prof[k].vf=t.checked;save();syncStyleRole(k)}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
-document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
+document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id.indexOf("cr_")===0)CR[id.slice(3)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
 
 async function syncStyleRole(k){
   if(!sbClient||!myMember||!styleIdMap[k])return;
