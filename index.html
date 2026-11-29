@@ -514,7 +514,7 @@ function levelWarn(c){
 function closeNote(){var t=new Date(),o=CL.filter(function(z){return pd(z.to)>=new Date(t.getFullYear(),t.getMonth(),t.getDate())}).slice(0,3);return o.map(function(z){return '<div class="note">סגור: '+fd(pd(z.from))+(z.to!==z.from?'–'+fd(pd(z.to)):'')+' · '+esc(z.r)+'</div>'}).join("")}
 var itab="cal",CZ={from:"",to:"",r:"חג",err:""};
 function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["st","סטטיסטיקות"]];if(isAdmin()){t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"]);t.push(["set","הגדרות"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
-function whoSel(){return '<div class="meta">מחובר/ת כ</div><select id="who" aria-label="מחובר/ת כ">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===me?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>'}
+function whoSel(){return ""}
 function evtAt(k,h){for(var i=0;i<EVS.length;i++){var v=EVS[i];if(v.date===k&&h>=v.h&&h<v.e)return v}return null}
 function isCancelled(c,d){var k=iso(d);return XC.some(function(x){return x.cid===c.id&&x.d===k})||(d.getDay()===c.day&&!!evtAt(k,c.h))}
 function lessonsIn(c,i){var n=0,a=CYS[i][0],b=CYS[i][1],d=new Date(a.getFullYear(),a.getMonth(),a.getDate());
@@ -785,14 +785,14 @@ function calNav(n){var a=pd(CV.d);
   CV.d=iso(a);render()}
 function calToday(){var td=new Date(new Date().setHours(0,0,0,0));CV.d=iso(td<CYS[0][0]?CYS[0][0]:td);render()}
 function calHtml(){
-  var t=CV.t||me,td=new Date(new Date().setHours(0,0,0,0));
+  var t=isAdmin()?(CV.t||me):me,td=new Date(new Date().setHours(0,0,0,0));
   if(!CV.d)CV.d=iso(td<CYS[0][0]?CYS[0][0]:td);
   var a=pd(CV.d),r=calRange(a),lbl;
   if(CV.mode==="day")lbl="יום "+DAYS[a.getDay()]+" "+fd(a)+"."+a.getFullYear();
   else if(CV.mode==="week")lbl=fd(r[0])+" – "+fd(r[1])+"."+r[1].getFullYear();
   else lbl=HM[a.getMonth()]+" "+a.getFullYear();
   var g=0,mk=0,pv=0,evn=0;for(var d=r[0];d<=r[1];d=addDays(d,1)){evFor(d,t).forEach(function(e){if(e.cancelled)return;if(e.kind==="g")g++;else if(e.kind==="m")mk++;else if(e.kind==="v")evn++;else pv++})}
-  var s=subtabs()+whoSel()+'<div class="meta" style="margin-top:10px">היומן של</div><select id="ct" class="in" style="margin-bottom:10px">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===t?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>';
+  var s=subtabs()+(isAdmin()?'<div class="meta" style="margin-top:10px">היומן של</div><select id="ct" class="in" style="margin-bottom:10px">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===t?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>':"");
   s+='<div class="chips" style="margin-bottom:10px">'+[["day","יום"],["week","שבוע"],["month","חודש"]].map(function(x){return '<button data-cm="'+x[0]+'" aria-pressed="'+(CV.mode===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
   s+='<div class="row" style="align-items:center;margin:0 0 8px"><button class="go in" data-cn="-1">הקודם</button><div style="flex:1.6;text-align:center"><b>'+lbl+'</b></div><button class="go in" data-cn="1">הבא</button></div><div class="row" style="margin:0 0 10px"><button class="go in" data-ctoday="1">היום</button></div>';
   s+='<div class="note">'+g+' שיעורים קבוצתיים · '+pv+' שיעורים פרטיים'+(mk?' · '+mk+' שיעורי השלמה':'')+(evn?' · '+evn+' אירועים':'')+'</div>';
@@ -1084,7 +1084,7 @@ function render0(){
     });
   }else{
     var c=cl(inst);
-    h+=subtabs()+'<h2>מסך מדריך</h2><div class="meta">מחובר/ת כ</div><select id="who" aria-label="מחובר/ת כ">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===me?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select><select id="sel" aria-label="בחירת שיעור">'+C.map(function(x){return '<option value="'+x.id+'"'+(x.id===inst?" selected":"")+'>'+DAYS[x.day]+" "+x.h+":00 · "+title(x)+'</option>'}).join("")+'</select>';
+    h+=subtabs()+'<h2>מסך מדריך</h2><select id="sel" aria-label="בחירת שיעור">'+C.map(function(x){return '<option value="'+x.id+'"'+(x.id===inst?" selected":"")+'>'+DAYS[x.day]+" "+x.h+":00 · "+title(x)+'</option>'}).join("")+'</select>';
     if(c.k==="ld"){h+='<div class="note">שיעור לנשים בלבד. אין צורך באיזון.</div>'}
     else{
       var r=roster(c),v=V[c.id],lk=r.lack==="L"?"מובילים":"מובלים";
