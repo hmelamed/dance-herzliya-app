@@ -111,9 +111,16 @@ var raw=[[0,19,"bl","רמה 1",11],[0,20,"bl","רמה 2",8],[1,19,"ws","רמה 4
 var C=raw.map(function(r,i){return{id:"c"+i,i:i,day:r[0],h:r[1],k:r[2],style:r[2]==="ld"?"לטין ליידיס לנשים בלבד":ST[r[2]],level:r[3],taken:r[4]}});
 var PRICE=[[265,480],[450,850],[550,1040]],pre=1;
 var me="rina",WHO=[["rina","רינה (מנהלת)"],["david","דיוויד"],["shlomi","שלומי"],["shiran","שירן"],["anna","אנה"],["sergei","סרגיי"],["roni","רוני"]];
-function tids(c){return c.k==="ta"?["david"]:c.k==="sa"?["shlomi"]:c.k==="ld"?["shiran"]:(c.k==="bl"&&c.level==="רמה 3")?["anna","sergei"]:["rina"]}
+function tids(c){
+  if(c&&c.tIds&&c.tIds.length)return c.tIds;
+  if(c&&c.tName&&Object.keys(staffById).length){
+    var found=Object.keys(staffById).filter(function(sk){var fn=staffById[sk].first_name||"";return fn&&c.tName.indexOf(fn)>-1});
+    if(found.length)return found;
+  }
+  return c.k==="ta"?["david"]:c.k==="sa"?["shlomi"]:c.k==="ld"?["shiran"]:(c.k==="bl"&&c.level==="רמה 3")?["anna","sergei"]:["rina"];
+}
 function tchr(c){if(c&&c.tName)return c.tName;return {david:"דיוויד",shlomi:"שלומי",shiran:"שירן",anna:"אנה וסרגיי",rina:"רינה"}[tids(c)[0]]}
-function canAct(c){return me==="rina"||tids(c).indexOf(me)>-1}
+function canAct(c){return isAdmin()||tids(c).indexOf(me)>-1}
 var PL=[],pf={date:"",day:0,h:19,hall:"small",n:1,names:["","","",""],err:""},HN={small:"אולם קטן",large:"אולם גדול"};
 function esc(x){return String(x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
 function pinfo(n){return n<=2?{t:"פרטי",total:350,txt:"350 ₪ לשיעור"+(n===2?", 175 ₪ לכל משתתף":"")}:{t:"חצי פרטי",total:360,txt:"90 ₪ לאדם, סה״כ 360 ₪ (נדרשים 4 משתתפים)"}}
@@ -271,13 +278,14 @@ async function sbLoadUser(authUser){
 async function sbLoadStaff(){
   if(!sbClient||!isStaff())return;
   try{
-    var [mRes,eRes,rRes,avRes,plRes,hRes]=await Promise.all([
+    var [mRes,eRes,rRes,avRes,plRes,hRes,ctRes]=await Promise.all([
       sbClient.from("members").select("*").order("created_at",{ascending:false}),
       sbClient.from("enrollments").select("*").is("end_cycle",null),
       sbClient.from("member_style_roles").select("*"),
       sbClient.from("teacher_availability").select("*"),
       sbClient.from("private_lessons").select("*").eq("status","booked").order("starts_at"),
-      sbClient.from("halls").select("*")
+      sbClient.from("halls").select("*"),
+      sbClient.from("course_teachers").select("*")
     ]);
     var hallById={};(hRes.data||[]).forEach(function(h){hallById[h.id]=h.name==="אולם גדול"?"large":"small"});
     var enrByM={},rolByM={};
@@ -303,6 +311,12 @@ async function sbLoadStaff(){
       me=staffKeyById[myMember.id]||WHO[0][0];
       CV.t=me;
     }
+    var ctMap={};
+    (ctRes&&ctRes.data||[]).forEach(function(x){
+      var sk=staffKeyById[x.teacher_id];
+      if(sk){ctMap[x.course_id]=ctMap[x.course_id]||[];ctMap[x.course_id].push(sk)}
+    });
+    C.forEach(function(c){c.tIds=ctMap[c.dbId]||[]});
     AV={};
     (avRes.data||[]).forEach(function(a){
       var sk=staffKeyById[a.teacher_id];if(!sk||a.weekday>4)return;
