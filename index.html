@@ -65,12 +65,12 @@ label.v{display:inline-flex;align-items:center;gap:6px;margin-inline-end:14px;fo
 .row .go{flex:1;padding:12px}
 .toast{position:fixed;bottom:90px;inset-inline:16px;margin:auto;max-width:360px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:10px;text-align:center;font-size:14.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 .toast.on{opacity:1}
-.regbtn{position:absolute;left:14px;top:14px;border:1.5px solid #fff;background:none;color:#fff;font:inherit;font-size:14px;font-weight:500;padding:5px 14px;border-radius:999px;cursor:pointer}
+.authbtns{position:absolute;left:12px;top:10px;display:flex;flex-direction:column;gap:5px;z-index:2}.regbtn{border:1.5px solid #fff;background:none;color:#fff;font:inherit;font-size:13px;font-weight:500;padding:4px 11px;border-radius:999px;cursor:pointer;justify-content:center}.regbtn.pri{background:#fff;color:var(--hd);font-weight:700}
 .f{display:block;margin:0 0 12px}.f>span{display:block;font-size:13.5px;color:var(--mute);margin-bottom:4px}
 .in{width:100%;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:0}
 .ck{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:0 0 12px}.ck input{margin-top:4px}
 header{background:linear-gradient(to bottom,var(--hd),color-mix(in srgb,var(--hd) 78%,#fff))}
-.hero{position:absolute;left:88px;top:8px;width:96px;height:72px;pointer-events:none;opacity:.95}
+.hero{position:absolute;left:118px;top:8px;width:96px;height:72px;pointer-events:none;opacity:.95}
 .go{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .ic{flex:none}
 .regbtn{display:inline-flex;align-items:center;gap:6px}
@@ -95,7 +95,7 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 </head>
 <body>
 <header>
-  <button class="regbtn" id="regbtn" data-reg="1">רישום</button><div class="hero" id="hero"></div><h1>דאנס הרצליה</h1>
+  <div class="authbtns" id="authbtns"><button class="regbtn pri" id="loginbtn" data-login="1">התחברות</button><button class="regbtn" id="regbtn" data-reg="1">רישום</button></div><div class="hero" id="hero"></div><h1>דאנס הרצליה</h1>
   <p>סטודיו לריקודי זוגות</p>
   <div class="days" id="days" role="tablist" aria-label="ימי השבוע"></div>
 </header>
@@ -1023,7 +1023,7 @@ function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!k
 function renderNav(){
   var t=[["sched","לוח שיעורים"],["mine","השיעורים שלי"],["prof","פרופיל"]];if(isStaff())t.push(["inst","מדריך"]);if(!isStaff()&&tab==="inst")tab="sched";
   $("nav").innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+ic(NI[x[0]],22)+'<span>'+x[1]+'</span></button>'}).join("");
-  var rb=$("regbtn");rb.innerHTML=ic(cur?"logout":"userplus",16)+(cur?"יציאה":"רישום");rb.dataset.reg=cur?"":"1";rb.dataset.logout=cur?"1":"";
+  var ab=$("authbtns");if(ab){ab.innerHTML=cur?'<button class="regbtn" data-logout="1">'+ic("logout",15)+'יציאה</button>':'<button class="regbtn pri" data-login="1">'+ic("login",15)+'התחברות</button><button class="regbtn" data-reg="1">'+ic("userplus",15)+'רישום</button>';}
   document.querySelector("header p").textContent=cur&&U[cur]?"שלום, "+U[cur].first:"סטודיו לריקודי זוגות";
   $("days").style.display=tab==="sched"?"flex":"none";
   $("days").innerHTML=DAYS.map(function(d,i){return '<button role="tab" aria-selected="'+(i===day)+'" data-d="'+i+'">'+d+'</button>'}).join("");
@@ -1102,6 +1102,7 @@ document.addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t){if(e.target.id==="bg")closeSheet();return}
   var D=t.dataset;
   if(D.reg){goAuth("reg")}
+  else if(D.login){goAuth("login")}
   else if(D.stdemo){stDemo()}
   else if(D.stclear){stClear()}
   else if(D.evnew){EVF=evBlank();render()}
