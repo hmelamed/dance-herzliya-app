@@ -115,6 +115,10 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 .prev-mail-bd{padding:14px;font-size:15px;line-height:1.6}
 .prev-mail-bd img{max-width:100%;height:auto;border-radius:10px}
 .prev-wa{background:#e7ffdb;color:#111b21;border-radius:12px;padding:10px 14px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;margin-top:8px;border:1px solid #c6e6b8}
+.st-b{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.st-y{background:#dff5ea;color:#0f6b3d}
+.st-n{background:#fde8e4;color:#a8331a}
+.st-p{background:var(--soft);color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -226,7 +230,7 @@ var g=new Date().getDay();if(g<5)day=g;
 // ===== Supabase Real Database Client (Phase A: Auth, Members, Courses, Enrollments, Roles) =====
 var SB={url:"https://crhlibtxesnartmrcnix.supabase.co",key:"sb_publishable_i_ZsJsQ0rSAiS4AAqT-cjA_dL9oRiR6"};
 var sbClient=window.supabase?window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
-var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={},ALL_M=[],SETQ="";
+var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={},ALL_M=[],SETQ="",NEXT_SESS={},INST_FLT="all";
 function isAdmin(){return !!(myMember&&myMember.app_role==="admin")}
 function isStaff(){return !!(myMember&&(myMember.app_role==="admin"||myMember.app_role==="teacher"))}
 
@@ -369,18 +373,36 @@ async function sbLoadUser(authUser){
 async function sbLoadStaff(){
   if(!sbClient||!isStaff())return;
   try{
-    var [mRes,eRes,rRes,avRes,plRes,hRes,ctRes]=await Promise.all([
+    var cutoff=new Date(Date.now()-2*3600*1000).toISOString();
+    var [mRes,eRes,rRes,avRes,plRes,hRes,ctRes,nsRes]=await Promise.all([
       sbClient.from("members").select("*").order("created_at",{ascending:false}),
       sbClient.from("enrollments").select("*").is("end_cycle",null),
       sbClient.from("member_style_roles").select("*"),
       sbClient.from("teacher_availability").select("*"),
       sbClient.from("private_lessons").select("*").eq("status","booked").order("starts_at"),
       sbClient.from("halls").select("*"),
-      sbClient.from("course_teachers").select("*")
+      sbClient.from("course_teachers").select("*"),
+      sbClient.from("sessions").select("id,course_id,starts_at").eq("status","scheduled").gte("starts_at",cutoff).order("starts_at",{ascending:true})
     ]);
+    NEXT_SESS={};
+    var nextSessIds=[];
+    (nsRes&&nsRes.data||[]).forEach(function(s){
+      var ck="c"+s.course_id;
+      if(!NEXT_SESS[ck]){NEXT_SESS[ck]={id:s.id,startsAt:s.starts_at};nextSessIds.push(s.id)}
+    });
+    var attByCourseMember={};
+    if(nextSessIds.length){
+      var attRes=await sbClient.from("attendance").select("session_id,member_id,confirmed").in("session_id",nextSessIds);
+      var sessCourse={};Object.keys(NEXT_SESS).forEach(function(ck){sessCourse[NEXT_SESS[ck].id]=ck});
+      (attRes&&attRes.data||[]).forEach(function(a){
+        var ck=sessCourse[a.session_id];if(!ck)return;
+        var cf=a.confirmed==="yes"?"y":(a.confirmed==="no"?"n":"");
+        attByCourseMember[ck+"|"+a.member_id]=cf;
+      });
+    }
     var hallById={};(hRes.data||[]).forEach(function(h){hallById[h.id]=h.name==="אולם גדול"?"large":"small"});
     var enrByM={},rolByM={};
-    (eRes.data||[]).forEach(function(x){enrByM[x.member_id]=enrByM[x.member_id]||{};enrByM[x.member_id]["c"+x.course_id]={enrId:x.id,role:ROLE_FROM_DB[x.role]||"",conf:"",waitlisted:!!x.waitlisted}});
+    (eRes.data||[]).forEach(function(x){var ck="c"+x.course_id;enrByM[x.member_id]=enrByM[x.member_id]||{};enrByM[x.member_id][ck]={enrId:x.id,role:ROLE_FROM_DB[x.role]||"",conf:attByCourseMember[ck+"|"+x.member_id]||"",waitlisted:!!x.waitlisted}});
     (rRes.data||[]).forEach(function(x){var k=styleKeyById[x.style_id];if(k){rolByM[x.member_id]=rolByM[x.member_id]||{};rolByM[x.member_id][k]={role:ROLE_FROM_DB[x.role]||"B",vl:!!x.volunteer_leader,vf:!!x.volunteer_follower}}});
 
     var newWho=[];staffById={};staffKeyById={};ALL_M=[];
@@ -1631,6 +1653,63 @@ function stClear(){
   EVS.forEach(function(v){Object.keys(v.regs||{}).forEach(function(k){if(gone[k])delete v.regs[k]})});
   PL=PL.filter(function(x){return !x.demo});save();saveCfg();render();toast("נתוני הדוגמה נמחקו")}
 function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!ks.length)return "";return '<div class="box"><b>שיעורי ניסיון</b>'+ks.map(function(k){return '<div class="meta">'+(noBal(k)?"לטין ליידיס לנשים בלבד":ST[k])+' · '+u.trials[k].label+'</div>'}).join("")+'<div class="meta" style="margin-top:6px">להמשך ריקוד בסגנון יש להירשם לקורס מלא.</div></div>'}
+function instEnrolledList(c){
+  var out=[];
+  Object.keys(U).forEach(function(p){
+    var u=U[p];if(!u||u.isStudent===false||!u.reg||!u.reg[c.id])return;
+    var r=u.reg[c.id];
+    out.push({phone:p,u:u,role:r.role||"",conf:r.conf||"",waitlisted:!!r.waitlisted});
+  });
+  var ord={y:0,"":1,n:2};
+  out.sort(function(a,b){
+    if(a.waitlisted!==b.waitlisted)return a.waitlisted?1:-1;
+    var da=ord[a.conf]!==undefined?ord[a.conf]:1,db=ord[b.conf]!==undefined?ord[b.conf]:1;
+    if(da!==db)return da-db;
+    return String((a.u.first||"")+" "+(a.u.last||"")).localeCompare(String((b.u.first||"")+" "+(b.u.last||"")),"he");
+  });
+  return out;
+}
+function instRosterHtml(c){
+  var all=instEnrolledList(c);
+  var cy=all.filter(function(x){return x.conf==="y"}).length;
+  var cn=all.filter(function(x){return x.conf==="n"}).length;
+  var cp=all.filter(function(x){return !x.conf}).length;
+  var ns=NEXT_SESS[c.id],nsTxt="";
+  if(ns&&ns.startsAt){
+    var dt=new Date(ns.startsAt);
+    nsTxt=" · מפגש קרוב: יום "+DAYS[dt.getDay()]+" "+fd(dt)+" ב-"+dt.getHours()+":00";
+  }
+  var s='<h2 style="margin-top:16px">רשימת תלמידים בשיעור ('+all.length+')</h2>';
+  if(nsTxt)s+='<div class="meta" style="margin:-6px 0 8px">'+HN[c.hall||"large"]+nsTxt+'</div>';
+  if(!all.length)return s+'<div class="empty" style="padding:18px 10px">עדיין אין תלמידים רשומים לשיעור זה.</div>';
+  s+='<div class="mchips">'
+    +'<button data-iflt="all" aria-pressed="'+(INST_FLT==="all")+'">הכול ('+all.length+')</button>'
+    +'<button data-iflt="y" aria-pressed="'+(INST_FLT==="y")+'">✓ מגיעים ('+cy+')</button>'
+    +'<button data-iflt="p" aria-pressed="'+(INST_FLT==="p")+'">⏳ טרם ענו ('+cp+')</button>'
+    +'<button data-iflt="n" aria-pressed="'+(INST_FLT==="n")+'">✕ לא מגיעים ('+cn+')</button>'
+    +'</div>';
+  var list=all.filter(function(x){
+    if(INST_FLT==="y")return x.conf==="y";
+    if(INST_FLT==="n")return x.conf==="n";
+    if(INST_FLT==="p")return !x.conf;
+    return true;
+  });
+  if(!list.length)return s+'<div class="empty" style="padding:14px 10px">אין תלמידים בסטטוס זה.</div>';
+  var showRole=!noBal(c.k);
+  s+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>שם</th><th>טלפון</th>'+(showRole?'<th>תפקיד</th>':'')+'<th>הגעה</th></tr></thead><tbody>';
+  list.forEach(function(x){
+    var u=x.u,nm=(u.first+" "+u.last).trim();
+    var badge=x.conf==="y"?'<span class="st-b st-y">✓ מגיע/ה</span>':(x.conf==="n"?'<span class="st-b st-n">✕ לא מגיע/ה</span>':'<span class="st-b st-p">⏳ טרם ענה</span>');
+    s+='<tr><td><button class="lnk" data-iestu="'+esc(x.phone)+'">'+esc(nm)+'</button>'
+      +(x.waitlisted?'<span class="tag">המתנה</span>':'')
+      +(isMinor(u.dob)?'<span class="tag">קטין/ה</span>':'')
+      +'</td><td class="ph">'+esc(x.phone)+'</td>'
+      +(showRole?'<td>'+esc(RL[x.role]||"—")+'</td>':'')
+      +'<td>'+badge+'</td></tr>';
+  });
+  return s+'</tbody></table></div>';
+}
+
 function renderNav(){
   var t=[["sched","לוח שיעורים"],["mine","השיעורים שלי"],["prof","פרופיל"]];if(isStaff())t.push(["inst","מדריך"]);if(!isStaff()&&tab==="inst")tab="sched";
   $("nav").innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" aria-selected="'+(tab===x[0])+'">'+ic(NI[x[0]],22)+'<span>'+x[1]+'</span></button>'}).join("");
@@ -1694,7 +1773,7 @@ function render0(){
       else h+=(canAct(c)?'':'<div class="note">רק '+tchr(c)+' או המנהלת יכולים לבקש מתנדבים לשיעור הזה.</div>')+'<button class="go" data-req="'+c.id+'"'+(r.need&&canAct(c)?"":" disabled")+'>בקשת '+(r.need||"")+' מתנדבים</button>';
     }
   }
-  if(tab==="inst")h+=privHtml();$("main").innerHTML=h;
+  if(tab==="inst"){h+=instRosterHtml(cl(inst))+privHtml();}$("main").innerHTML=h;
 }
 function openSheet(c){
   pick=c;var mine=reg[c.id],k=c.k,known=rolef(k);prole=known||"";
@@ -1739,6 +1818,8 @@ document.addEventListener("click",function(e){
   else if(D.estu){loadEF(D.estu,"staff");render();window.scrollTo({top:0,behavior:"smooth"})}
   else if(D.eclose){EP="";EC="";render()}
   else if(D.it){itab=D.it;render()}
+  else if(D.iflt){INST_FLT=D.iflt;render()}
+  else if(D.iestu){itab="stu";loadEF(D.iestu,"staff");render();window.scrollTo({top:0,behavior:"smooth"})}
   else if(D.mch){MSG.ch[D.mch]=!MSG.ch[D.mch];if(!MSG.ch.email&&!MSG.ch.wa)MSG.ch[D.mch]=true;render()}
   else if(D.mreset){msgResetFilters()}
   else if(D.mfs){msgToggleArr(MSG.f.styles,D.mfs);render()}
@@ -1837,7 +1918,7 @@ document.addEventListener("change",function(e){
   else if(t.id==="stc"){SS.c=+t.value;render()}
   else if(t.id==="ct"){CV.t=t.value;render()}
   else if(t.id==="who"){me=t.value;CV.t=me;render()}
-  else if(t.id==="sel"){inst=t.value;render()}
+  else if(t.id==="sel"){inst=t.value;INST_FLT="all";render()}
   else if(t.id==="mf_exp"){MSG.f.exp=t.value;render()}
   else if(t.id==="mf_how"){MSG.f.how=t.value;render()}
   else if(t.id==="mf_age"){MSG.f.age=t.value;render()}
