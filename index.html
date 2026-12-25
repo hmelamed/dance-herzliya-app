@@ -1313,6 +1313,26 @@ async function stuDeletePerm(mid){
   await sbLoadPublic();await sbLoadStaff();render();
   toast(r.data==="anonymized"?"הפרטים האישיים נמחקו (שורות הכנסה נשמרו אנונימית לרו״ח)":"התלמיד נמחק לצמיתות מהמערכת");
 }
+function studentCoursesHtml(u){
+  if(!u)return "";
+  var rMap=u.reg||{};
+  var list=Object.keys(rMap).map(function(cid){return{c:cl(cid),r:rMap[cid]}}).filter(function(x){return !!x.c}).sort(function(a,b){return a.c.day-b.c.day||a.c.h-b.c.h});
+  var s='<div class="box"><b>השיעורים שהתלמיד/ה רשום/ה אליהם ('+list.length+')</b>';
+  if(!list.length)return s+'<div class="meta" style="margin-top:6px">לא רשום/ה כרגע לשיעורים קבוצתיים.</div></div>';
+  s+='<div style="margin-top:8px">';
+  list.forEach(function(x){
+    var c=x.c,r=x.r;
+    var badge=r.conf==="y"?'<span class="st-b st-y">✓ מגיע/ה</span>':(r.conf==="n"?'<span class="st-b st-n">✕ לא מגיע/ה</span>':'<span class="st-b st-p">⏳ טרם ענה</span>');
+    var roleTxt=!noBal(c.k)&&r.role?(" · "+RL[r.role]):"";
+    s+='<div class="cls" style="--sc:'+SC[c.k]+';margin:6px 0 0;padding:10px 12px">'
+      +'<span class="bdg" aria-hidden="true">'+SE[c.k]+'</span>'
+      +'<div class="time">'+c.h+':00</div>'
+      +'<div class="info"><b>'+title(c)+(r.waitlisted?' <span class="tag">רשימת המתנה</span>':'')+'</b>'
+      +'<span class="meta">יום '+DAYS[c.day]+' · '+HN[c.hall||"large"]+' · '+tchr(c)+roleTxt+'</span></div>'
+      +badge+'</div>';
+  });
+  return s+'</div></div>';
+}
 function stuHtml(){
   var adm=isAdmin();
   var all=Object.keys(U).filter(function(p){return U[p]&&U[p].isStudent!==false&&U[p].status!=="deleted"});
@@ -1333,7 +1353,7 @@ function stuHtml(){
     return String((ua.first||"")+" "+(ua.last||"")).localeCompare(String((ub.first||"")+" "+(ub.last||"")),"he");
   });
   var s=subtabs()+whoSel()+'<h2>תלמידים ('+(q||STU_FLT!=="all"?ks.length+" מתוך "+all.length:all.length)+')</h2>';
-  if(EC==="staff"&&U[EP])s+='<h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+memberFormHtml()+studentLifecycleHtml(U[EP]);
+  if(EC==="staff"&&U[EP])s+='<h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+studentCoursesHtml(U[EP])+memberFormHtml()+studentLifecycleHtml(U[EP]);
   if(!all.length)return s+'<div class="empty">עדיין אין תלמידים רשומים.</div>';
   s+='<div class="mchips">'
     +[["active","פעילים ("+cAct+")"],["leaving","מסיימים מחזור ("+cLvg+")"],["inactive","ארכיון / לא פעילים ("+cIna+")"],["all","הכול ("+all.length+")"]].map(function(x){
