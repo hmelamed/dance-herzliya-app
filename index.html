@@ -1302,6 +1302,55 @@ async function stuDeletePerm(mid){
   await sbLoadPublic();await sbLoadStaff();render();
   toast(r.data==="anonymized"?"הפרטים האישיים נמחקו (שורות הכנסה נשמרו אנונימית לרו״ח)":"התלמיד נמחק לצמיתות מהמערכת");
 }
+function studentBillingStatusHtml(u){
+  if(!u||!isAdmin())return "";
+  var s='<div class="box"><b>מצב תשלומים (עד מתי שולם)</b>';
+  if(u.billingPayerId){
+    var pr=memberById(u.billingPayerId);
+    return s+'<div class="meta" style="margin-top:6px">חיוב זוגי — משולם ע״י <b>'+esc(pr?(pr.first+" "+pr.last).trim():"בן/בת הזוג")+'</b>.</div></div>';
+  }
+  var myPays=PAYS.filter(function(p){return p.memberId===u.id});
+  var paidPays=myPays.filter(function(p){return p.status==="paid"});
+  var openPays=myPays.filter(function(p){return p.status==="pending"||p.status==="overdue"});
+  var openSum=openPays.reduce(function(a,p){return a+p.amount},0);
+
+  // Determine "paid until" from prepaidUntilCycleId OR latest paid course cycle
+  var untilIdx=-1,untilSource="";
+  if(u.prepaidUntilCycleId){
+    var pi=cycleIdxById(u.prepaidUntilCycleId);
+    if(pi>=0){untilIdx=pi;untilSource="prepay"}
+  }
+  paidPays.forEach(function(p){
+    if(p.cat==="course"&&p.cycleId){
+      var ci=cycleIdxById(p.cycleId);
+      if(ci>untilIdx){untilIdx=ci;untilSource="paid"}
+    }
+  });
+
+  if(untilIdx>=0&&CYR[untilIdx]){
+    var endD=pd(CYR[untilIdx].to);
+    var endStr=fd(endD)+"."+endD.getFullYear();
+    var activeCov=untilIdx>=cyNow();
+    var hasOpenPrepay=untilSource==="prepay"&&openPays.some(function(p){return p.cat==="course"});
+    s+='<div class="note" style="margin:8px 0 6px;'+(activeCov?(hasOpenPrepay?'border:1.5px solid var(--warn)':'background:#dff5ea;color:#0f6b3d'):'')+'">'
+      +(untilSource==="prepay"?'<b>תשלום מראש:</b> מכוסה עד סוף <b>מחזור '+(untilIdx+1)+' ('+endStr+')</b>'+(hasOpenPrepay?' · <span class="low">ממתין לסימון שולם ביומן הכספים</span>':' ✓'):'<b>שולם עד סוף מחזור '+(untilIdx+1)+' ('+endStr+')</b>')
+      +'</div>';
+  }else{
+    s+='<div class="meta" style="margin:6px 0">טרם נרשם תשלום מחזורי עבור תלמיד/ה זה.</div>';
+  }
+
+  if(openSum>0){
+    s+='<div class="meta" style="margin-top:4px"><span class="low">ממתין לגבייה: '+openSum.toLocaleString("he-IL")+' ₪ ('+openPays.length+' חיובים פתוחים)</span></div>';
+  }
+  if(paidPays.length){
+    var lp=paidPays[0],lDt=lp.paidAt?fd(pd(lp.paidAt)):(lp.due?fd(pd(lp.due)):"—");
+    s+='<div class="meta" style="margin-top:4px">תשלום אחרון ששולם: '+lDt+' · <b>'+lp.amount.toLocaleString("he-IL")+' ₪</b> · '+esc(lp.desc)+'</div>';
+  }
+  if((u.creditBalance||0)>0){
+    s+='<div class="meta" style="margin-top:4px;color:#0f6b3d">יתרת זיכוי שמורה: <b>'+u.creditBalance.toLocaleString("he-IL")+' ₪</b></div>';
+  }
+  return s+'</div>';
+}
 function studentCoursesHtml(u){
   if(!u)return "";
   var rMap=u.reg||{};
@@ -1388,7 +1437,7 @@ function stuHtml(){
     if(adm)s+='<div class="note">סה״כ חיוב מחזורי צפוי לתלמידים בסינון: <b>'+sumCycle.toLocaleString("he-IL")+' ₪</b> (למחזור של 4 שבועות, כולל זוגות ומחירים מיוחדים · * = מחיר מיוחד).</div>';
   }
   if(EC==="staff"&&U[EP]){
-    s+='<div id="stu_detail" style="margin-top:16px"><h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+studentCoursesHtml(U[EP])+memberFormHtml()+studentLifecycleHtml(U[EP])+'</div>';
+    s+='<div id="stu_detail" style="margin-top:16px"><h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+studentCoursesHtml(U[EP])+studentBillingStatusHtml(U[EP])+memberFormHtml()+studentLifecycleHtml(U[EP])+'</div>';
   }else if(ks.length){
     s+='<div class="meta" style="text-align:center;margin-top:4px">לחיצה על שם תלמיד/ה ברשימה תציג כאן למטה את השיעורים והפרטים לעריכה.</div>';
   }
