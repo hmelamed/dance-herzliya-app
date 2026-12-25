@@ -230,7 +230,7 @@ var g=new Date().getDay();if(g<5)day=g;
 // ===== Supabase Real Database Client (Phase A: Auth, Members, Courses, Enrollments, Roles) =====
 var SB={url:"https://crhlibtxesnartmrcnix.supabase.co",key:"sb_publishable_i_ZsJsQ0rSAiS4AAqT-cjA_dL9oRiR6"};
 var sbClient=window.supabase?window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
-var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={},ALL_M=[],SETQ="",NEXT_SESS={},INST_FLT="all",MY_COUPLE=null,PAYS=[];
+var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={},ALL_M=[],SETQ="",NEXT_SESS={},INST_FLT="all",MY_COUPLE=null,PAYS=[],CY_ADJ=[];
 function isAdmin(){return !!(myMember&&myMember.app_role==="admin")}
 function isStaff(){return !!(myMember&&(myMember.app_role==="admin"||myMember.app_role==="teacher"))}
 
@@ -364,7 +364,7 @@ async function sbLoadUser(authUser){
       var k=styleKeyById[x.style_id];
       if(k)trials[k]={cid:"",label:"נוצל"};
     });
-    U[cur]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:reg,prof:prof,trials:trials,role:m.app_role,isTeacher:m.is_teacher!==undefined?!!m.is_teacher:(m.app_role==="teacher"||m.app_role==="admin"),isStudent:m.is_student!==undefined?!!m.is_student:(m.app_role==="member"),customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null};
+    U[cur]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:reg,prof:prof,trials:trials,role:m.app_role,isTeacher:m.is_teacher!==undefined?!!m.is_teacher:(m.app_role==="teacher"||m.app_role==="admin"),isStudent:m.is_student!==undefined?!!m.is_student:(m.app_role==="member"),customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null,status:m.status||"active",leftOn:m.left_on||"",creditBalance:Number(m.credit_balance)||0};
     if(isStaff()){
       await sbLoadStaff();
     }
@@ -409,6 +409,7 @@ async function sbLoadStaff(){
 
     var newWho=[];staffById={};staffKeyById={};ALL_M=[];
     (mRes.data||[]).forEach(function(m){
+      if(m.status==="deleted")return;
       var isT=m.is_teacher!==undefined?!!m.is_teacher:(m.app_role==="teacher"||m.app_role==="admin");
       var isS=m.is_student!==undefined?!!m.is_student:(m.app_role==="member");
       ALL_M.push({id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",phone:m.phone||"",email:m.email||"",isAdmin:m.app_role==="admin",isTeacher:isT,isStudent:isS});
@@ -418,7 +419,7 @@ async function sbLoadStaff(){
         newWho.push([sk,(m.first_name||m.full_name)+(m.app_role==="admin"?" (מנהלת)":"")]);
       }
       if(isS){
-        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role,isTeacher:isT,isStudent:true,customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null};
+        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role,isTeacher:isT,isStudent:true,customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null,status:m.status||"active",leftOn:m.left_on||"",creditBalance:Number(m.credit_balance)||0};
       }
     });
     if(newWho.length){
@@ -447,9 +448,15 @@ async function sbLoadStaff(){
       return{dbId:p.id,date:iso(dt),day:dt.getDay(),h:dt.getHours(),hall:"small",t:sk,names:names.length?names:["משתתף"],type:p.kind==="semi_private"?"חצי פרטי":"פרטי",total:p.kind==="semi_private"?360:350};
     });
     if(isAdmin()){
-      var payRes=await sbClient.from("payments").select("*").order("created_at",{ascending:false});
+      var [payRes,adjRes]=await Promise.all([
+        sbClient.from("payments").select("*").order("created_at",{ascending:false}),
+        sbClient.from("cycle_adjustments").select("*").order("id",{ascending:false})
+      ]);
       if(payRes&&!payRes.error&&payRes.data){
         PAYS=payRes.data.map(function(x){return{id:x.id,memberId:x.member_id,cycleId:x.cycle_id,cat:x.category||"course",desc:x.description||"",amount:Number(x.amount)||0,status:x.status||"pending",method:x.method||"",due:x.due_date||"",paidAt:x.paid_at||"",inv:x.invoice_no||"",note:x.note||"",createdAt:x.created_at||""}});
+      }
+      if(adjRes&&!adjRes.error&&adjRes.data){
+        CY_ADJ=adjRes.data.map(function(x){return{id:x.id,memberId:x.member_id,cycleId:x.cycle_id,lessons:Number(x.lessons_count)||0,amount:Number(x.adjusted_amount)||0,reason:x.reason||"חופשה",note:x.note||""}});
       }
     }
   }catch(e){console.error("sbLoadStaff error:",e)}
@@ -500,7 +507,7 @@ refresh:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',arrow:'<path d="M19 12H5M11
 function ic(n,sz){sz=sz||18;return '<svg class="ic" viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||"")+'</svg>'}
 var NI={sched:"calendar",mine:"ticket",prof:"user",inst:"clipboard"};
 var SE={bl:"💃",sa:"🔥",ws:"🤠",li:"🎷",ta:"🌹",ld:"👠"},SC={bl:"#007872",sa:"#e4572e",ws:"#3f7cac",li:"#d99a00",ta:"#a4243b",ld:"#c2548c"};
-var ICT={"הרשמה":"plus","רשום/ה":"check","רשימת המתנה":"clock","מגיע/ה":"check","לא מגיע/ה":"x","ביטול":"x","ביטול הרשמה":"x","סגירה":"x","מחיקה":"trash","הסרה":"trash","רישום":"userplus","כניסה":"login","שליחת קוד":"send","אישור":"check","קביעת שיעור":"calplus","קביעת שיעור השלמה":"calplus","הוספת סגירה":"plus","ביטול השיעור":"x","שיעור השלמה":"refresh","הרשמה לשיעור ניסיון חינם":"gift","הרשמה לקורס":"plus","המשך לאימות טלפון":"arrow","שמירת שינויים":"check","עריכה":"pencil","אירוע חדש":"plus","שמירת אירוע":"check","הוספת מדרגה":"plus","מדרגות אוטומטיות":"refresh","עריכה וניהול":"pencil","הרשמה לאירוע":"ticket","מחיקת אירוע":"trash","יצירת אירוע לדוגמה":"plus","טעינת נתוני דוגמה":"plus","מחיקת נתוני דוגמה":"trash","שיעור קבוצתי חדש":"plus","שמירת שיעור":"check","אישור מחיקה":"trash","סגנון חדש":"plus","שמירת סגנון":"check","אולם חדש":"plus","שמירת אולם":"check","שמירת רמות":"check","שמירת מחירון":"check","שמירת ימים ושעות":"check","שמירת רשימות ותזכורות":"check","שמירת תבניות זמינות":"check","הוספה":"plus","שליחת מייל ניסיון":"send","ניקוי סינון":"refresh","תצוגה מקדימה":"calendar","שליחה לנמענים":"megaphone","ייצוא לרואה חשבון (CSV)":"arrow","יצירת חיובי מחזור":"plus","חיוב / תשלום חדש":"plus","שמירת חיוב":"check"};
+var ICT={"הרשמה":"plus","רשום/ה":"check","רשימת המתנה":"clock","מגיע/ה":"check","לא מגיע/ה":"x","ביטול":"x","ביטול הרשמה":"x","סגירה":"x","מחיקה":"trash","הסרה":"trash","רישום":"userplus","כניסה":"login","שליחת קוד":"send","אישור":"check","קביעת שיעור":"calplus","קביעת שיעור השלמה":"calplus","הוספת סגירה":"plus","ביטול השיעור":"x","שיעור השלמה":"refresh","הרשמה לשיעור ניסיון חינם":"gift","הרשמה לקורס":"plus","המשך לאימות טלפון":"arrow","שמירת שינויים":"check","עריכה":"pencil","אירוע חדש":"plus","שמירת אירוע":"check","הוספת מדרגה":"plus","מדרגות אוטומטיות":"refresh","עריכה וניהול":"pencil","הרשמה לאירוע":"ticket","מחיקת אירוע":"trash","יצירת אירוע לדוגמה":"plus","טעינת נתוני דוגמה":"plus","מחיקת נתוני דוגמה":"trash","שיעור קבוצתי חדש":"plus","שמירת שיעור":"check","אישור מחיקה":"trash","סגנון חדש":"plus","שמירת סגנון":"check","אולם חדש":"plus","שמירת אולם":"check","שמירת רמות":"check","שמירת מחירון":"check","שמירת ימים ושעות":"check","שמירת רשימות ותזכורות":"check","שמירת תבניות זמינות":"check","הוספה":"plus","שליחת מייל ניסיון":"send","ניקוי סינון":"refresh","תצוגה מקדימה":"calendar","שליחה לנמענים":"megaphone","ייצוא לרואה חשבון (CSV)":"arrow","יצירת חיובי מחזור":"plus","חיוב / תשלום חדש":"plus","שמירת חיוב":"check","סיום בסוף מחזור":"clock","עזיבה מיידית + זיכוי":"logout","החזרה לפעילות":"refresh","מחיקה לצמיתות":"trash","שמירת התאמת מחזור":"check","אישור עזיבה":"check"};
 function decorate(){
   var els=document.querySelectorAll("#main button.go,#sheet button.go");
   for(var i=0;i<els.length;i++){var b=els[i];if(b.dataset.ic)continue;var t=(b.textContent||"").trim(),n=ICT[t];
@@ -1171,34 +1178,180 @@ function studentCyclePrice(u){
   var amt=PRICE[k][isCouple?1:0];
   return{amount:amt,label:amt+" ₪"+(isCouple?" (זוג)":""),kind:isCouple?"couple":"solo"};
 }
-var STUQ="";
+var STUQ="",STU_FLT="active",LVF=null,ADJF=null;
+function cycleIdxById(cid){for(var i=0;i<CYR.length;i++){if(CYR[i].id===cid)return i}return -1}
+function adjFor(mid,cid){if(!mid||!cid)return null;for(var i=0;i<CY_ADJ.length;i++){if(CY_ADJ[i].memberId===mid&&CY_ADJ[i].cycleId===cid)return CY_ADJ[i]}return null}
+function studentLifecycleHtml(u){
+  if(!u||!isAdmin())return "";
+  var st=u.status||"active",sp=studentCyclePrice(u),deps=coupleDependentsOf(u.id),payer=u.billingPayerId?memberById(u.billingPayerId):null;
+  var ci0=cyNow();
+  var s="";
+
+  // A. Prorated cycle adjustment (Vacation / Illness)
+  var myAdjs=CY_ADJ.filter(function(a){return a.memberId===u.id});
+  s+='<div class="box"><b>התאמת מחזור חד-פעמית (חופשה / מחלה — תשלום יחסי)</b>';
+  if(u.billingPayerId){
+    s+='<div class="meta" style="margin-top:4px">תלמיד/ה זה מחויב/ת תחת בן/בת הזוג ('+esc(payer?payer.first:"")+'). התאמת מחזור מוגדרת אצל המשלם/ת הראשי/ת.</div>';
+  }else{
+    if(!ADJF||ADJF.mid!==u.id){
+      var defAmt=Math.round((sp.amount||0)*2/4);
+      ADJF={mid:u.id,cyIdx:ci0,lessons:2,amount:String(defAmt),reason:"חופשה",note:"",err:""};
+    }
+    s+='<div class="meta" style="margin:4px 0 8px">קובע תשלום יחסי למחזור אחד בלבד (בלי לשנות את המחיר הקבוע). מוחל אוטומטית ביצירת חיובי המחזור.</div>';
+    s+='<div class="row" style="margin:0 0 8px">'
+      +'<label class="f" style="flex:1.4;margin:0"><span>מחזור</span><select class="in" id="adj_cy">'+CYS.map(function(c,i){return '<option value="'+i+'"'+(i===ADJF.cyIdx?' selected':'')+'>מחזור '+(i+1)+' ('+fd(c[0])+'–'+fd(c[1])+')</option>'}).join("")+'</select></label>'
+      +'<label class="f" style="flex:1;margin:0"><span>שיעורים שיגיע</span><select class="in" id="adj_les">'+[0,1,2,3].map(function(n){return '<option value="'+n+'"'+(+ADJF.lessons===n?' selected':'')+'>'+n+' מתוך 4</option>'}).join("")+'</select></label>'
+      +'</div>'
+      +'<div class="row" style="margin:0 0 8px">'
+      +'<label class="f" style="flex:1;margin:0"><span>סכום יחסי למחזור (₪)</span><input class="in" id="adj_amt" type="number" min="0" value="'+esc(ADJF.amount)+'"></label>'
+      +'<label class="f" style="flex:1;margin:0"><span>סיבה</span><select class="in" id="adj_rsn">'+["חופשה","מחלה","אחר"].map(function(r){return '<option'+(ADJF.reason===r?' selected':'')+'>'+r+'</option>'}).join("")+'</select></label>'
+      +'</div>'
+      +'<label class="f"><span>הערה (למשל תאריכי היעדרות)</span><input class="in" id="adj_note" type="text" placeholder="אופציונלי" value="'+esc(ADJF.note)+'"></label>'
+      +(ADJF.err?'<div class="low" style="margin-bottom:8px">'+ADJF.err+'</div>':'')
+      +'<button class="go in" style="width:100%" data-adjsave="1">שמירת התאמת מחזור</button>';
+    if(myAdjs.length){
+      s+='<div style="margin-top:10px">';
+      myAdjs.forEach(function(a){
+        var ci=cycleIdxById(a.cycleId);
+        s+='<div class="cls" style="margin:6px 0 0;padding:8px 10px"><div class="info"><b>מחזור '+(ci>=0?ci+1:a.cycleId)+' · '+a.lessons+'/4 שיעורים · '+a.amount+' ₪</b><span class="meta">'+esc(a.reason)+(a.note?' · '+esc(a.note):'')+'</span></div><button class="go in" data-adjdel="'+a.id+'">הסרה</button></div>';
+      });
+      s+='</div>';
+    }
+  }
+  s+='</div>';
+
+  // B. Student Lifecycle: Leave end of cycle / Leave mid-cycle with credit / Reactivate / Delete
+  var stLbl=st==="leaving"?('מסיים/ת בסוף מחזור'+(u.leftOn?' ('+fd(pd(u.leftOn))+')':'')):(st==="inactive"?('לא פעיל/ה בארכיון'+(u.leftOn?' מ-'+fd(pd(u.leftOn)):'')):'פעיל/ה');
+  s+='<div class="box" style="border:1.5px solid var(--line)"><b>סטטוס תלמיד, עזיבה וזיכוי</b>'
+    +'<div class="meta" style="margin:4px 0 8px">סטטוס נוכחי: <b>'+esc(stLbl)+'</b> · יתרת זיכוי שמורה: <b>'+(u.creditBalance||0).toLocaleString("he-IL")+' ₪</b></div>';
+  if(deps.length||payer){
+    var pnm=deps.length?deps.map(function(d){return d.u.first}).join(", "):payer.first;
+    s+='<div class="note" style="border:1.5px solid var(--warn);margin-bottom:8px"><b>שים לב (זוג מקושר):</b> תלמיד/ה זה מקושר/ת לחיוב זוגי עם <b>'+esc(pnm)+'</b>. במקרה של עזיבה כדאי לוודא אם בן/בת הזוג עובר/ת לתעריף יחיד.</div>';
+  }
+
+  if(LVF&&LVF.mid===u.id){
+    s+='<div class="note" style="margin:8px 0"><b>עזיבה באמצע מחזור (חישוב זיכוי)</b><br>התלמיד/ה יועבר/תועבר לארכיון (לא פעיל), ההרשמות ייסגרו והזיכוי יישמר ליתרת הזיכוי לשימוש עתידי.</div>'
+      +'<div class="row" style="margin:0 0 8px">'
+      +'<label class="f" style="flex:1;margin:0"><span>תאריך עזיבה</span><input class="in" id="lvf_d" type="date" value="'+esc(LVF.d)+'"></label>'
+      +'<label class="f" style="flex:1;margin:0"><span>שיעורים שלא נוצלו</span><select class="in" id="lvf_rem">'+[0,1,2,3,4].map(function(n){return '<option value="'+n+'"'+(+LVF.rem===n?' selected':'')+'>'+n+' מתוך 4</option>'}).join("")+'</select></label>'
+      +'</div>'
+      +'<label class="f"><span>סכום זיכוי לשמירה (₪)</span><input class="in" id="lvf_cred" type="number" min="0" value="'+esc(LVF.credit)+'"></label>'
+      +'<label class="f"><span>הערה / סיבת עזיבה</span><input class="in" id="lvf_note" type="text" placeholder="אופציונלי" value="'+esc(LVF.note)+'"></label>'
+      +(LVF.err?'<div class="low" style="margin-bottom:8px">'+LVF.err+'</div>':'')
+      +'<div class="row" style="margin-top:4px"><button class="go" style="background:var(--warn)" data-lvok="1">אישור עזיבה</button><button class="go in" data-lvno="1">ביטול</button></div>';
+  }else{
+    s+='<div class="row" style="flex-wrap:wrap;margin:8px 0 6px">';
+    if(st==="active"){
+      s+='<button class="go in" data-lvend="'+u.id+'">סיום בסוף מחזור</button>';
+      s+='<button class="go in" data-lvask="'+u.id+'">עזיבה מיידית + זיכוי</button>';
+    }else if(st==="leaving"){
+      s+='<button class="go" data-lvreact="'+u.id+'">החזרה לפעילות</button>';
+      s+='<button class="go in" data-lvask="'+u.id+'">עזיבה מיידית + זיכוי</button>';
+    }else{
+      s+='<button class="go" data-lvreact="'+u.id+'">החזרה לפעילות</button>';
+    }
+    s+='</div>';
+    s+='<div class="row" style="margin:6px 0 0"><button class="go in" style="color:var(--warn);border:1px solid var(--warn)" data-studel="'+u.id+'">מחיקה לצמיתות</button></div>';
+  }
+  s+='</div>';
+  return s;
+}
+async function adjSave(){
+  if(!isAdmin()||!ADJF)return;
+  var cy=CYR[ADJF.cyIdx];if(!cy||!cy.id){ADJF.err="לא נמצא מזהה מחזור";return render()}
+  var amt=parseInt(ADJF.amount,10);if(isNaN(amt)||amt<0){ADJF.err="יש להזין סכום תקין";return render()}
+  ADJF.err="";
+  toast("שומר התאמת מחזור...");
+  if(sbClient){
+    var r=await sbClient.rpc("admin_save_cycle_adjustment",{p_member_id:ADJF.mid,p_cycle_id:cy.id,p_lessons:+ADJF.lessons,p_amount:amt,p_reason:ADJF.reason||"חופשה",p_note:(ADJF.note||"").trim()});
+    if(r.error){ADJF.err="שגיאה: "+r.error.message;return render()}
+    await sbLoadStaff();
+  }
+  ADJF=null;render();toast("התאמת המחזור נשמרה");
+}
+async function adjDelete(id){
+  if(!isAdmin()||!sbClient)return;
+  toast("מסיר התאמה...");
+  var r=await sbClient.rpc("admin_delete_cycle_adjustment",{p_id:+id});
+  if(r.error){toast("שגיאה: "+r.error.message);return}
+  CY_ADJ=CY_ADJ.filter(function(a){return String(a.id)!==String(id)});
+  render();toast("ההתאמה הוסרה");
+}
+async function stuLeaveEnd(mid){
+  if(!isAdmin()||!sbClient)return;
+  var ci=cyNow(),cy=CYR[ci];if(!cy)return;
+  if(!confirm("לסמן שהתלמיד/ה מסיים/ת בסוף מחזור "+(ci+1)+" ("+fd(pd(cy.to))+")? מהמחזור הבא לא יחויב/תחויב ויישאר בארכיון."))return;
+  toast("מעדכן סיום מחזור...");
+  var r=await sbClient.rpc("admin_leave_student",{p_member_id:+mid,p_mode:"end_cycle",p_effective_date:cy.to,p_end_cycle_id:cy.id||null,p_credit_amount:0,p_note:""});
+  if(r.error){toast("שגיאה: "+r.error.message);return}
+  U={};await sbLoadStaff();render();toast("סומן כעוזב בסוף המחזור הנוכחי");
+}
+async function stuLeaveImmediate(){
+  if(!isAdmin()||!LVF||!sbClient)return;
+  var cred=parseInt(LVF.credit||"0",10);if(isNaN(cred)||cred<0){LVF.err="סכום זיכוי לא תקין";return render()}
+  var ci=cyNow(),cy=CYR[ci]||{};
+  toast("מעדכן עזיבה וזיכוי...");
+  var r=await sbClient.rpc("admin_leave_student",{p_member_id:LVF.mid,p_mode:"immediate",p_effective_date:LVF.d||iso(today0()),p_end_cycle_id:cy.id||null,p_credit_amount:cred,p_note:(LVF.note||"").trim()});
+  if(r.error){LVF.err="שגיאה: "+r.error.message;return render()}
+  LVF=null;U={};await sbLoadPublic();await sbLoadStaff();render();toast(cred?"התלמיד הועבר לארכיון ונשמר זיכוי של "+cred+" ₪":"התלמיד הועבר לארכיון");
+}
+async function stuReactivate(mid){
+  if(!isAdmin()||!sbClient)return;
+  toast("מחזיר לפעילות...");
+  var r=await sbClient.rpc("admin_leave_student",{p_member_id:+mid,p_mode:"reactivate",p_effective_date:null,p_end_cycle_id:null,p_credit_amount:0,p_note:""});
+  if(r.error){toast("שגיאה: "+r.error.message);return}
+  U={};await sbLoadStaff();render();toast("התלמיד הוחזר לפעילות");
+}
+async function stuDeletePerm(mid){
+  if(!isAdmin()||!sbClient)return;
+  var u=memberById(+mid),nm=u?((u.first+" "+u.last).trim()):"";
+  if(!confirm("מחיקה לצמיתות של "+nm+" מהמערכת?\n\nאם אין היסטוריית תשלומים — הרשומה תימחק לגמרי.\nאם יש תשלומים/חשבוניות — הפרטים האישיים יימחקו ויוסרו, אך שורות ההכנסה יישמרו באופן אנונימי לדוחות רואה החשבון."))return;
+  toast("מוחק תלמיד...");
+  var r=await sbClient.rpc("admin_delete_student",{p_member_id:+mid});
+  if(r.error){toast("שגיאה במחיקה: "+r.error.message);return}
+  EP="";EC="";LVF=null;ADJF=null;U={};
+  await sbLoadPublic();await sbLoadStaff();render();
+  toast(r.data==="anonymized"?"הפרטים האישיים נמחקו (שורות הכנסה נשמרו אנונימית לרו״ח)":"התלמיד נמחק לצמיתות מהמערכת");
+}
 function stuHtml(){
   var adm=isAdmin();
-  var all=Object.keys(U).filter(function(p){return U[p]&&U[p].isStudent!==false});
+  var all=Object.keys(U).filter(function(p){return U[p]&&U[p].isStudent!==false&&U[p].status!=="deleted"});
+  var cAct=all.filter(function(p){var st=U[p].status||"active";return st==="active"||st==="leaving"}).length;
+  var cLvg=all.filter(function(p){return U[p].status==="leaving"}).length;
+  var cIna=all.filter(function(p){return U[p].status==="inactive"}).length;
   var q=(STUQ||"").trim().toLowerCase();
   var ks=all.filter(function(p){
+    var u=U[p],st=u.status||"active";
+    if(STU_FLT==="active"&&st==="inactive")return false;
+    if(STU_FLT==="leaving"&&st!=="leaving")return false;
+    if(STU_FLT==="inactive"&&st!=="inactive")return false;
     if(!q)return true;
-    var u=U[p];
     var hay=((u.first||"")+" "+(u.last||"")+" "+p+" "+(u.email||"")).toLowerCase();
     return hay.indexOf(q)>-1;
   }).sort(function(a,b){
     var ua=U[a],ub=U[b];
     return String((ua.first||"")+" "+(ua.last||"")).localeCompare(String((ub.first||"")+" "+(ub.last||"")),"he");
   });
-  var s=subtabs()+whoSel()+'<h2>תלמידים ('+(q?ks.length+" מתוך "+all.length:all.length)+')</h2>';
-  if(EC==="staff"&&U[EP])s+='<h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+memberFormHtml();
+  var s=subtabs()+whoSel()+'<h2>תלמידים ('+(q||STU_FLT!=="all"?ks.length+" מתוך "+all.length:all.length)+')</h2>';
+  if(EC==="staff"&&U[EP])s+='<h2>עריכת פרטים: '+esc(U[EP].first+" "+U[EP].last)+'</h2>'+memberFormHtml()+studentLifecycleHtml(U[EP]);
   if(!all.length)return s+'<div class="empty">עדיין אין תלמידים רשומים.</div>';
+  s+='<div class="mchips">'
+    +[["active","פעילים ("+cAct+")"],["leaving","מסיימים מחזור ("+cLvg+")"],["inactive","ארכיון / לא פעילים ("+cIna+")"],["all","הכול ("+all.length+")"]].map(function(x){
+      return '<button data-stuflt="'+x[0]+'" aria-pressed="'+(STU_FLT===x[0])+'">'+x[1]+'</button>';
+    }).join("")+'</div>';
   s+='<input class="in" id="stu_q" type="search" placeholder="חיפוש תלמיד לפי שם, טלפון או מייל..." value="'+esc(STUQ)+'" style="margin-bottom:10px">';
-  if(!ks.length)return s+'<div class="empty">לא נמצאו תלמידים תואמים לחיפוש.</div>';
+  if(!ks.length)return s+'<div class="empty">לא נמצאו תלמידים תואמים לסינון.</div>';
   var sumCycle=0;
   s+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>שם</th><th>טלפון</th><th>מייל</th><th class="num">קורסים</th>'+(adm?'<th class="num">מחיר חודשי</th>':'')+'</tr></thead><tbody>';
   ks.forEach(function(p){
-    var u=U[p],cnt=Object.keys(u.reg||{}).length;
-    var sp=adm?studentCyclePrice(u):null;
+    var u=U[p],cnt=Object.keys(u.reg||{}).length,st=u.status||"active";
+    var sp=adm?(st==="inactive"?{amount:0,label:"לא פעיל",kind:"none"}:studentCyclePrice(u)):null;
     if(sp)sumCycle+=sp.amount;
-    s+='<tr><td><button class="lnk" data-estu="'+esc(p)+'">'+esc((u.first+" "+u.last).trim())+'</button>'
+    s+='<tr'+(st==="inactive"?' style="opacity:.6"':'')+'><td><button class="lnk" data-estu="'+esc(p)+'">'+esc((u.first+" "+u.last).trim())+'</button>'
+      +(st==="leaving"?'<span class="tag" style="color:var(--warn)">מסיים מחזור</span>':'')
+      +(st==="inactive"?'<span class="tag">לא פעיל</span>':'')
       +(isMinor(u.dob)?'<span class="tag">קטין/ה</span>':'')
-      +(function(){if(!adm)return "";var t="",d=coupleDependentsOf(u.id);if(u.billingPayerId){var pr=memberById(u.billingPayerId);t+='<span class="tag">זוג (ע״ח '+esc(pr?pr.first:"בן/בת זוג")+')</span>'}else{if(d.length)t+='<span class="tag">זוג (משלם/ת)</span>';if(u.customPrice!==null&&u.customPrice!==undefined)t+='<span class="tag">'+(u.customPrice===0?'ללא תשלום':'מחיר מיוחד')+'</span>'}return t})()
+      +(function(){if(!adm)return "";var t="",d=coupleDependentsOf(u.id);if(u.creditBalance>0)t+='<span class="tag" style="background:#dff5ea;color:#0f6b3d">זיכוי '+u.creditBalance+' ₪</span>';if(u.billingPayerId){var pr=memberById(u.billingPayerId);t+='<span class="tag">זוג (ע״ח '+esc(pr?pr.first:"בן/בת זוג")+')</span>'}else{if(d.length)t+='<span class="tag">זוג (משלם/ת)</span>';if(u.customPrice!==null&&u.customPrice!==undefined)t+='<span class="tag">'+(u.customPrice===0?'ללא תשלום':'מחיר מיוחד')+'</span>'}return t})()
       +(u.demo?'<span class="tag">דוגמה</span>':'')
       +'</td><td class="ph">'+esc(p)+'</td><td class="em" title="'+esc(u.email||"")+'">'+esc(u.email||"—")+'</td><td class="num"><b>'+cnt+'</b></td>'
       +(adm?'<td class="num" style="white-space:nowrap"><b>'+esc(sp.label)+'</b></td>':'')
@@ -1370,14 +1523,27 @@ async function finGenerateCycle(){
   var ci=FIN.cyIdx>=0?FIN.cyIdx:cyNow();
   var cy=CYR[ci];if(!cy){toast("לא נמצא מחזור");return}
   var due=cy.from||iso(today0());
-  var us=stUsers(),toInsert=[];
+  var us=stUsers(),toInsert=[],creditUpdates=[];
   us.forEach(function(u){
     if(!u.id||u.billingPayerId)return;
+    if(u.status==="inactive"||u.status==="deleted")return;
+    if(u.status==="leaving"&&u.leftOn&&cy.from>u.leftOn)return;
     var sp=studentCyclePrice(u);
-    if(!(sp.amount>0))return;
+    var adj=cy.id?adjFor(u.id,cy.id):null;
+    var amt=adj?adj.amount:sp.amount;
+    if(!(amt>0)&&!adj)return;
     var exists=PAYS.some(function(p){return p.memberId===u.id&&p.cycleId===cy.id&&p.cat==="course"});
     if(exists)return;
-    toInsert.push({member_id:u.id,cycle_id:cy.id||null,category:"course",description:"מחזור "+(ci+1)+" ("+fd(pd(cy.from))+"–"+fd(pd(cy.to))+")"+(sp.kind==="couple"?" · זוג":""),amount:sp.amount,status:"pending",due_date:due});
+    var desc="מחזור "+(ci+1)+" ("+fd(pd(cy.from))+"–"+fd(pd(cy.to))+")"+(sp.kind==="couple"?" · זוג":"");
+    if(adj)desc+=" · יחסי "+adj.lessons+"/4 ("+adj.reason+")";
+    var usedCred=0;
+    if((u.creditBalance||0)>0&&amt>0){
+      usedCred=Math.min(u.creditBalance,amt);
+      amt-=usedCred;
+      desc+=" · קוזז זיכוי "+usedCred+" ₪";
+      creditUpdates.push({id:u.id,newBal:u.creditBalance-usedCred,u:u});
+    }
+    toInsert.push({member_id:u.id,cycle_id:cy.id||null,category:"course",description:desc,amount:amt,status:amt===0?"paid":"pending",due_date:due,paid_at:amt===0?iso(today0()):null});
   });
   if(!toInsert.length){toast("לכל התלמידים המשלמים כבר קיימת דרישת תשלום למחזור "+(ci+1));return}
   toast("מייצר "+toInsert.length+" חיובים...");
@@ -1385,8 +1551,13 @@ async function finGenerateCycle(){
     var r=await sbClient.from("payments").insert(toInsert).select();
     if(r.error){toast("שגיאה ביצירת חיובים: "+r.error.message);return}
     (r.data||[]).forEach(function(x){PAYS.unshift({id:x.id,memberId:x.member_id,cycleId:x.cycle_id,cat:x.category,desc:x.description,amount:Number(x.amount)||0,status:x.status,method:x.method||"",due:x.due_date||"",paidAt:x.paid_at||"",inv:x.invoice_no||"",note:x.note||"",createdAt:x.created_at||""})});
+    for(var j=0;j<creditUpdates.length;j++){
+      var cu=creditUpdates[j];
+      await sbClient.from("members").update({credit_balance:cu.newBal}).eq("id",cu.id);
+      cu.u.creditBalance=cu.newBal;
+    }
   }else{
-    toInsert.forEach(function(x,k){PAYS.unshift({id:Date.now()+k,memberId:x.member_id,cycleId:x.cycle_id,cat:x.category,desc:x.description,amount:x.amount,status:x.status,method:"",due:x.due_date,paidAt:"",inv:"",note:"",createdAt:new Date().toISOString()})});
+    toInsert.forEach(function(x,k){PAYS.unshift({id:Date.now()+k,memberId:x.member_id,cycleId:x.cycle_id,cat:x.category,desc:x.description,amount:x.amount,status:x.status,method:"",due:x.due_date,paidAt:x.paid_at||"",inv:"",note:"",createdAt:new Date().toISOString()})});
   }
   render();toast("נוצרו "+toInsert.length+" דרישות תשלום למחזור "+(ci+1));
 }
@@ -1451,7 +1622,7 @@ function finExportCsv(){
 
 var MSG={
   ch:{email:true,wa:false},
-  f:{styles:[],levels:[],courses:[],roles:[],exp:"",how:"",age:"all",enrolled:"all",q:""},
+  f:{styles:[],levels:[],courses:[],roles:[],exp:"",how:"",age:"all",enrolled:"all",status:"active",q:""},
   excl:{},
   subj:"",
   html:"",
@@ -1464,12 +1635,15 @@ var MSG={
 };
 try{var _ml=JSON.parse(localStorage.getItem("dh-msg-log")||"[]");if(Array.isArray(_ml))MSG.log=_ml}catch(e){}
 function msgSaveLog(){try{localStorage.setItem("dh-msg-log",JSON.stringify(MSG.log.slice(0,15)))}catch(e){}}
-function msgResetFilters(){MSG.f={styles:[],levels:[],courses:[],roles:[],exp:"",how:"",age:"all",enrolled:"all",q:""};MSG.excl={};render()}
+function msgResetFilters(){MSG.f={styles:[],levels:[],courses:[],roles:[],exp:"",how:"",age:"all",enrolled:"all",status:"active",q:""};MSG.excl={};render()}
 function msgToggleArr(arr,val){var i=arr.indexOf(val);if(i>-1)arr.splice(i,1);else arr.push(val)}
 function msgFiltered(){
   var f=MSG.f,q=(f.q||"").trim().toLowerCase();
   return Object.keys(U).filter(function(p){
-    var u=U[p];if(!u||u.isStudent===false)return false;
+    var u=U[p];if(!u||u.isStudent===false||u.status==="deleted")return false;
+    var ust=u.status||"active";
+    if(f.status==="active"&&ust==="inactive")return false;
+    if(f.status==="inactive"&&ust!=="inactive")return false;
     if(q){
       var hay=((u.first||"")+" "+(u.last||"")+" "+p+" "+(u.email||"")).toLowerCase();
       if(hay.indexOf(q)===-1)return false;
@@ -1554,6 +1728,7 @@ function msgHtml(){
   s+='<div class="row" style="margin:0 0 10px">'
     +'<label class="f" style="flex:1;margin:0"><span>קבוצת גיל</span><select class="in" id="mf_age"><option value="all"'+(f.age==="all"?" selected":"")+'>הכול</option><option value="adult"'+(f.age==="adult"?" selected":"")+'>בוגרים (18+)</option><option value="minor"'+(f.age==="minor"?" selected":"")+'>קטינים (עד 18)</option></select></label>'
     +'<label class="f" style="flex:1;margin:0"><span>סטטוס הרשמה</span><select class="in" id="mf_enr"><option value="all"'+(f.enrolled==="all"?" selected":"")+'>הכול</option><option value="yes"'+(f.enrolled==="yes"?" selected":"")+'>רשומים לקורס</option><option value="no"'+(f.enrolled==="no"?" selected":"")+'>ללא קורס פעיל</option></select></label>'
+    +'<label class="f" style="flex:1;margin:0"><span>סטטוס תלמיד</span><select class="in" id="mf_st"><option value="active"'+(f.status==="active"?" selected":"")+'>פעילים</option><option value="inactive"'+(f.status==="inactive"?" selected":"")+'>ארכיון / עזבו</option><option value="all"'+(f.status==="all"?" selected":"")+'>הכול</option></select></label>'
     +'</div>';
 
   s+='<div class="note" style="margin-bottom:8px">נמצאו <b>'+flt.length+'</b> תלמידים תואמים · נבחרו לשליחה: <b>'+sel.length+'</b> ('+withEmail+' עם מייל, '+sel.length+' עם טלפון)</div>';
@@ -1881,7 +2056,7 @@ function stAge(d){if(!d)return 0;var b=new Date(d),t=new Date(),a=t.getFullYear(
 function stBars(rows,fmt){var mx=Math.max.apply(null,rows.map(function(r){return r.v}).concat([1]));return rows.map(function(r){return '<div class="bar"><span class="bl" title="'+esc(r.l)+'">'+esc(r.l)+'</span><div class="bt"><i style="width:'+Math.round(r.v/mx*100)+'%;background:'+(r.c||"var(--btn)")+'"></i></div><b>'+(fmt?fmt(r.v):r.v)+'</b></div>'}).join("")}
 function stKpi(l,v,sub){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</div>'}
 function stSec(t,b){return '<h2>'+t+'</h2><div class="box">'+b+'</div>'}
-function stUsers(){return Object.keys(U).map(function(k){return U[k]}).filter(function(u){return u&&u.isStudent!==false})}
+function stUsers(){return Object.keys(U).map(function(k){return U[k]}).filter(function(u){return u&&u.isStudent!==false&&u.status!=="inactive"&&u.status!=="deleted"})}
 function stEnrolled(c){return c.taken+stUsers().filter(function(u){return u.reg&&u.reg[c.id]}).length}
 function stLessons(r){
   var held=0,closed=0,evc=0,xc={};
@@ -1988,7 +2163,7 @@ function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!k
 function instEnrolledList(c){
   var out=[];
   Object.keys(U).forEach(function(p){
-    var u=U[p];if(!u||u.isStudent===false||!u.reg||!u.reg[c.id])return;
+    var u=U[p];if(!u||u.isStudent===false||u.status==="inactive"||u.status==="deleted"||!u.reg||!u.reg[c.id])return;
     var r=u.reg[c.id];
     out.push({phone:p,u:u,role:r.role||"",conf:r.conf||"",waitlisted:!!r.waitlisted});
   });
@@ -2078,7 +2253,7 @@ function render0(){
     var p=isSec?0:(hasCustom?uMe.customPrice:(n?PRICE[n>=4?2:n>=2?1:0][isPri?1:0]:0));
     var dp=pre>=3?(PREPAY.d3||10):pre===2?(PREPAY.d2||5):0,tot=Math.round(p*pre*(100-dp)/100);
     var pLbl=isSec?("חיוב זוגי — משולם ע״י "+esc(cpName||"בן/בת הזוג")):(isPri?(hasCustom?("מחיר מיוחד לזוג למחזור של 4 שבועות (עם "+esc(cpName||"בן/בת הזוג")+")"+(uMe.customPriceNote?" · "+esc(uMe.customPriceNote):"")):("מחיר לזוג למחזור של 4 שבועות (עם "+esc(cpName||"בן/בת הזוג")+"), לפי המחירון")):(hasCustom?("מחיר מיוחד למחזור של 4 שבועות"+(uMe.customPriceNote?" · "+esc(uMe.customPriceNote):"")):"מחיר ליחיד למחזור של 4 שבועות, לפי המחירון"));
-    h+='<div class="box"><div class="meta">'+pLbl+'</div><div class="p">'+(isSec?"0 ₪":(hasCustom||n?p+" ₪":"—"))+'</div><div class="meta" style="margin:10px 0 6px">תשלום מראש (מספר מחזורים)</div><div class="chips">'+(PREPAY.opts||[1,2,3,6,13]).map(function(x){return '<button data-pre="'+x+'" aria-pressed="'+(pre===x)+'">'+x+'</button>'}).join("")+'</div>'+(n&&pre>1?'<div class="meta" style="margin-top:8px">סה״כ '+tot+' ₪ אחרי הנחה של '+dp+'%</div>':'')+'</div>';
+    h+='<div class="box"><div class="meta">'+pLbl+'</div><div class="p">'+(isSec?"0 ₪":(hasCustom||n?p+" ₪":"—"))+'</div><div class="meta" style="margin:10px 0 6px">תשלום מראש (מספר מחזורים)</div><div class="chips">'+(PREPAY.opts||[1,2,3,6,13]).map(function(x){return '<button data-pre="'+x+'" aria-pressed="'+(pre===x)+'">'+x+'</button>'}).join("")+'</div>'+(n&&pre>1?'<div class="meta" style="margin-top:8px">סה״כ '+tot+' ₪ אחרי הנחה של '+dp+'%</div>':'')+(uMe&&uMe.creditBalance>0?'<div class="note" style="margin:8px 0 0">לרשותך יתרת זיכוי של <b>'+uMe.creditBalance.toLocaleString("he-IL")+' ₪</b> שתקוזז בחיוב הבא.</div>':'')+(uMe&&uMe.status==="leaving"?'<div class="note" style="margin:8px 0 0;border:1px solid var(--warn)">ההרשמה שלך מסתיימת בסוף המחזור הנוכחי'+(uMe.leftOn?' ('+fd(pd(uMe.leftOn))+')':'')+'.</div>':'')+'</div>';
     h+='<div class="note">ההרשמה לקורס היא למחזור של 4 שיעורים ומתחדשת עד שמבטלים. בבוקר כל שיעור מתקבלת הודעה לאישור הגעה. כאן אפשר לנסות את האישור.</div>';
     var ci=cyNow(),lst='';for(var j=ci;j<Math.min(ci+4,13);j++){lst+='<div class="meta">מחזור '+(j+1)+': '+fd(CYS[j][0])+' עד '+fd(CYS[j][1])+(j>0&&gapDays(j)>0?' · '+gapDays(j)+' ימי חופשה לפניו':'')+'</div>'}
     h+='<div class="box"><b>המחזורים הקרובים</b>'+lst+'</div>';
@@ -2153,7 +2328,7 @@ document.addEventListener("click",function(e){
   else if(D.cd){CV.mode="day";CV.d=D.cd;render()}
   else if(D.esave){saveEdit()}
   else if(D.ecode){editCode()}
-  else if(D.estu){loadEF(D.estu,"staff");render();window.scrollTo({top:0,behavior:"smooth"})}
+  else if(D.estu){ADJF=null;LVF=null;loadEF(D.estu,"staff");render();window.scrollTo({top:0,behavior:"smooth"})}
   else if(D.eclose){EP="";EC="";render()}
   else if(D.it){itab=D.it;render()}
   else if(D.iflt){INST_FLT=D.iflt;render()}
@@ -2166,6 +2341,15 @@ document.addEventListener("click",function(e){
   else if(D.finflt){FIN.flt=D.finflt;render()}
   else if(D.finpaid){finMarkPaid(D.finpaid)}
   else if(D.findel){finDelete(D.findel)}
+  else if(D.stuflt){STU_FLT=D.stuflt;render()}
+  else if(D.adjsave){adjSave()}
+  else if(D.adjdel){adjDelete(D.adjdel)}
+  else if(D.lvend){stuLeaveEnd(D.lvend)}
+  else if(D.lvreact){stuReactivate(D.lvreact)}
+  else if(D.studel){stuDeletePerm(D.studel)}
+  else if(D.lvask){var lu=memberById(+D.lvask),lsp=studentCyclePrice(lu);LVF={mid:+D.lvask,d:iso(today0()),rem:2,credit:String(Math.round((lsp.amount||0)*2/4)),note:"",err:""};render()}
+  else if(D.lvno){LVF=null;render()}
+  else if(D.lvok){stuLeaveImmediate()}
   else if(D.mch){MSG.ch[D.mch]=!MSG.ch[D.mch];if(!MSG.ch.email&&!MSG.ch.wa)MSG.ch[D.mch]=true;render()}
   else if(D.mreset){msgResetFilters()}
   else if(D.mfs){msgToggleArr(MSG.f.styles,D.mfs);render()}
@@ -2273,12 +2457,18 @@ document.addEventListener("change",function(e){
   else if(t.id==="fin_mon"){FIN.mon=t.value;render()}
   else if(t.id==="fin_cat"){FIN.cat=t.value;render()}
   else if((t.id||"").indexOf("ff_")===0&&FIN.form){FIN.form[t.id.slice(3)]=t.value}
+  else if(t.id==="mf_st"){MSG.f.status=t.value;render()}
+  else if(t.id==="adj_cy"&&ADJF){ADJF.cyIdx=+t.value;ADJF.err=""}
+  else if(t.id==="adj_les"&&ADJF){ADJF.lessons=+t.value;var au=memberById(ADJF.mid),asp=studentCyclePrice(au);ADJF.amount=String(Math.round((asp.amount||0)*ADJF.lessons/4));render()}
+  else if(t.id==="adj_rsn"&&ADJF){ADJF.reason=t.value}
+  else if(t.id==="lvf_d"&&LVF){LVF.d=t.value}
+  else if(t.id==="lvf_rem"&&LVF){LVF.rem=+t.value;var lu2=memberById(LVF.mid),lsp2=studentCyclePrice(lu2);LVF.credit=String(Math.round((lsp2.amount||0)*LVF.rem/4));render()}
   else if(t.id==="msg_imgfile"){msgHandleImgFile(t.files&&t.files[0]);t.value=""}
   else if(D.mrec!==undefined){if(t.checked)delete MSG.excl[D.mrec];else MSG.excl[D.mrec]=1;render()}
   else if(D.vl!==undefined||D.vf!==undefined){var k=D.vl||D.vf;prof[k]=prof[k]||{};if(D.vl)prof[k].vl=t.checked;else prof[k].vf=t.checked;save();syncStyleRole(k)}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
-document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="set_q"){SETQ=e.target.value;render();var el=$("set_q");if(el){el.focus();el.setSelectionRange(SETQ.length,SETQ.length)}}if(id==="stu_q"){STUQ=e.target.value;render();var el2=$("stu_q");if(el2){el2.focus();el2.setSelectionRange(STUQ.length,STUQ.length)}}if(id==="mf_q"){MSG.f.q=e.target.value;render();var el3=$("mf_q");if(el3){el3.focus();el3.setSelectionRange(MSG.f.q.length,MSG.f.q.length)}}if(id==="fin_q"){FIN.q=e.target.value;render();var el4=$("fin_q");if(el4){el4.focus();el4.setSelectionRange(FIN.q.length,FIN.q.length)}}if(id.indexOf("ff_")===0&&FIN.form)FIN.form[id.slice(3)]=e.target.value;if(id==="msg_subj")MSG.subj=e.target.value;if(id==="msg_test_em")MSG.testEmail=e.target.value;if(id==="msg_ed")MSG.html=e.target.innerHTML;if(id==="cf_cap"&&CF)CF.cap=e.target.value;if(id==="stf_name"&&STF)STF.name=e.target.value;if(id==="stf_emoji"&&STF)STF.emoji=e.target.value;if(id==="stf_color"&&STF)STF.color=e.target.value;if(id==="hlf_name"&&HLF)HLF.name=e.target.value;if(id==="hlf_cap"&&HLF)HLF.capacity=e.target.value;if(id==="lv_newnum")LV_NEW.num=e.target.value;if(id==="lv_newlbl")LV_NEW.label=e.target.value;if(id==="avp_lbl")AV_NEW.label=e.target.value;if(id.indexOf("lv_lbl_")===0){var li=+id.slice(7);if(LEVELS_LIST[li])LEVELS_LIST[li].label=e.target.value}if(id==="cdel_d"&&CDEL)CDEL.d=e.target.value;if(id.indexOf("cr_")===0)CR[id.slice(3)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
+document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="set_q"){SETQ=e.target.value;render();var el=$("set_q");if(el){el.focus();el.setSelectionRange(SETQ.length,SETQ.length)}}if(id==="stu_q"){STUQ=e.target.value;render();var el2=$("stu_q");if(el2){el2.focus();el2.setSelectionRange(STUQ.length,STUQ.length)}}if(id==="mf_q"){MSG.f.q=e.target.value;render();var el3=$("mf_q");if(el3){el3.focus();el3.setSelectionRange(MSG.f.q.length,MSG.f.q.length)}}if(id==="fin_q"){FIN.q=e.target.value;render();var el4=$("fin_q");if(el4){el4.focus();el4.setSelectionRange(FIN.q.length,FIN.q.length)}}if(id.indexOf("ff_")===0&&FIN.form)FIN.form[id.slice(3)]=e.target.value;if(id==="adj_amt"&&ADJF)ADJF.amount=e.target.value;if(id==="adj_note"&&ADJF)ADJF.note=e.target.value;if(id==="lvf_cred"&&LVF)LVF.credit=e.target.value;if(id==="lvf_note"&&LVF)LVF.note=e.target.value;if(id==="msg_subj")MSG.subj=e.target.value;if(id==="msg_test_em")MSG.testEmail=e.target.value;if(id==="msg_ed")MSG.html=e.target.innerHTML;if(id==="cf_cap"&&CF)CF.cap=e.target.value;if(id==="stf_name"&&STF)STF.name=e.target.value;if(id==="stf_emoji"&&STF)STF.emoji=e.target.value;if(id==="stf_color"&&STF)STF.color=e.target.value;if(id==="hlf_name"&&HLF)HLF.name=e.target.value;if(id==="hlf_cap"&&HLF)HLF.capacity=e.target.value;if(id==="lv_newnum")LV_NEW.num=e.target.value;if(id==="lv_newlbl")LV_NEW.label=e.target.value;if(id==="avp_lbl")AV_NEW.label=e.target.value;if(id.indexOf("lv_lbl_")===0){var li=+id.slice(7);if(LEVELS_LIST[li])LEVELS_LIST[li].label=e.target.value}if(id==="cdel_d"&&CDEL)CDEL.d=e.target.value;if(id.indexOf("cr_")===0)CR[id.slice(3)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
 
 async function syncStyleRole(k){
   if(!sbClient||!myMember||!styleIdMap[k])return;
