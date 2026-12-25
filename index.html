@@ -419,8 +419,8 @@ async function sbLoadStaff(){
         staffById[sk]=m;staffKeyById[m.id]=sk;
         newWho.push([sk,(m.first_name||m.full_name)+(m.app_role==="admin"?" (מנהלת)":"")]);
       }
-      if(isS){
-        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role,isTeacher:isT,isStudent:true,customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null,status:m.status||"active",leftOn:m.left_on||"",creditBalance:Number(m.credit_balance)||0};
+      if(isS||isT||m.app_role==="admin"){
+        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role,isTeacher:isT,isStudent:isS,customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null,status:m.status||"active",leftOn:m.left_on||"",creditBalance:Number(m.credit_balance)||0};
       }
     });
     if(newWho.length){
@@ -721,10 +721,10 @@ function changesNote(){
   XC.filter(function(x){return pd(x.d)>=t0}).slice(0,3).forEach(function(x){var c=cl(x.cid);h+='<div class="note">בוטל: '+title(c)+' · '+DAYS[c.day]+' '+fd(pd(x.d))+(x.r==="מחלת מדריך"?" · היעדרות מדריך":(x.r==="אחר"?"":" · "+esc(x.r)))+'</div>'});
   MK.filter(function(x){return pd(x.d)>=t0}).slice(0,3).forEach(function(x){var c=cl(x.cid);h+='<div class="note">שיעור השלמה: '+title(c)+' · '+DAYS[pd(x.d).getDay()]+' '+fd(pd(x.d))+' ב-'+x.h+':00 · '+HN[x.hall]+'</div>'});
   return h}
-var SET_TAB="roles",STF=null,HLF=null,LV_NEW={num:"",label:""},AV_NEW={label:"",s:9,e:22};
+var SET_TAB="catalog",STF=null,HLF=null,LV_NEW={num:"",label:""},AV_NEW={label:"",s:9,e:22};
 function setSubtabs(){
   return '<div class="chips" style="margin-bottom:12px">'
-    +[["roles","תפקידים והרשאות"],["catalog","סגנונות, אולמות ורמות"],["params","מחירון, שעות ורשימות"]].map(function(x){
+    +[["catalog","סגנונות, אולמות ורמות"],["params","מחירון, שעות ורשימות"]].map(function(x){
       return '<button data-stab="'+x[0]+'" aria-pressed="'+(SET_TAB===x[0])+'">'+x[1]+'</button>';
     }).join("")+'</div>';
 }
@@ -810,31 +810,8 @@ function settingsParamsHtml(){
 }
 function settingsHtml(){
   var s=subtabs()+setSubtabs();
-  if(SET_TAB==="catalog")return s+settingsCatalogHtml();
   if(SET_TAB==="params")return s+settingsParamsHtml();
-  var q=(SETQ||"").trim().toLowerCase();
-  var list=ALL_M.filter(function(m){
-    if(!q)return true;
-    var hay=(m.first+" "+m.last+" "+m.phone+" "+m.email).toLowerCase();
-    return hay.indexOf(q)>-1;
-  }).sort(function(a,b){
-    var sa=(a.isAdmin?4:0)+(a.isTeacher?2:0)+(a.isStudent?1:0);
-    var sb=(b.isAdmin?4:0)+(b.isTeacher?2:0)+(b.isStudent?1:0);
-    return sb-sa||String(a.first).localeCompare(String(b.first),"he");
-  });
-  s+='<h2>הגדרות תפקידים והרשאות</h2><div class="note">למנהלי מערכת בלבד. כאן אפשר להגדיר לכל משתמש האם הוא מנהל מערכת, מדריך ו/או תלמיד.</div>';
-  s+='<input class="in" id="set_q" type="search" placeholder="חיפוש לפי שם, טלפון או אימייל..." value="'+esc(SETQ)+'" style="margin-bottom:12px">';
-  if(!list.length)return s+'<div class="empty">לא נמצאו משתמשים.</div>';
-  list.forEach(function(m){
-    var isMe=myMember&&m.id===myMember.id;
-    s+='<div class="box"><b>'+esc((m.first+" "+m.last).trim())+(isMe?' (את/ה)':'')+'</b><div class="meta" style="margin-bottom:8px">'+esc(m.phone)+(m.email?' · '+esc(m.email):'')+'</div>'
-      +'<div class="chips">'
-      +'<button data-mrole="admin|'+m.id+'" aria-pressed="'+m.isAdmin+'"'+(isMe?' disabled':'')+'>מנהל מערכת</button>'
-      +'<button data-mrole="teacher|'+m.id+'" aria-pressed="'+m.isTeacher+'">מדריך</button>'
-      +'<button data-mrole="student|'+m.id+'" aria-pressed="'+m.isStudent+'">תלמיד</button>'
-      +'</div></div>';
-  });
-  return s;
+  return s+settingsCatalogHtml();
 }
 async function saveSettingKey(key,val,msg){
   if(!isAdmin()||!sbClient)return;
@@ -1188,6 +1165,17 @@ function studentLifecycleHtml(u){
   var ci0=cyNow();
   var s="";
 
+  // 0. System Roles & Permissions (Admin only)
+  var isMe=myMember&&u.id===myMember.id;
+  var isAdmU=u.role==="admin",isTchU=!!u.isTeacher,isStuU=u.isStudent!==false;
+  s+='<div class="box"><b>תפקידים והרשאות במערכת (מנהלת בלבד)</b>'
+    +'<div class="meta" style="margin:4px 0 8px">כאן אפשר להפוך תלמיד/ה למדריך/ה או למנהל/ת מערכת (אפשר לשלב כמה תפקידים יחד).</div>'
+    +'<div class="chips">'
+    +'<button data-mrole="admin|'+u.id+'" aria-pressed="'+isAdmU+'"'+(isMe?' disabled':'')+'>מנהל מערכת</button>'
+    +'<button data-mrole="teacher|'+u.id+'" aria-pressed="'+isTchU+'">מדריך</button>'
+    +'<button data-mrole="student|'+u.id+'" aria-pressed="'+isStuU+'">תלמיד</button>'
+    +'</div></div>';
+
   // A. Prorated cycle adjustment (Vacation / Illness)
   var myAdjs=CY_ADJ.filter(function(a){return a.memberId===u.id});
   s+='<div class="box"><b>התאמת מחזור חד-פעמית (חופשה / מחלה — תשלום יחסי)</b>';
@@ -1337,11 +1325,13 @@ function studentCoursesHtml(u){
 function stuHtml(){
   var adm=isAdmin();
   var all=Object.keys(U).filter(function(p){return U[p]&&U[p].isStudent!==false&&U[p].status!=="deleted"});
+  var allStaff=adm?Object.keys(U).filter(function(p){return U[p]&&U[p].status!=="deleted"&&(U[p].role==="admin"||U[p].isTeacher)}):[];
   var cAct=all.filter(function(p){var st=U[p].status||"active";return st==="active"||st==="leaving"}).length;
   var cLvg=all.filter(function(p){return U[p].status==="leaving"}).length;
   var cIna=all.filter(function(p){return U[p].status==="inactive"}).length;
   var q=(STUQ||"").trim().toLowerCase();
-  var ks=all.filter(function(p){
+  var pool=(adm&&STU_FLT==="staff")?allStaff:all;
+  var ks=pool.filter(function(p){
     var u=U[p],st=u.status||"active";
     if(STU_FLT==="active"&&st==="inactive")return false;
     if(STU_FLT==="leaving"&&st!=="leaving")return false;
@@ -1355,8 +1345,10 @@ function stuHtml(){
   });
   var s=subtabs()+whoSel()+'<h2>תלמידים ('+(q||STU_FLT!=="all"?ks.length+" מתוך "+all.length:all.length)+')</h2>';
   if(!all.length)return s+'<div class="empty">עדיין אין תלמידים רשומים.</div>';
+  var stuChips=[["active","פעילים ("+cAct+")"],["leaving","מסיימים מחזור ("+cLvg+")"],["inactive","ארכיון / לא פעילים ("+cIna+")"],["all","הכול ("+all.length+")"]];
+  if(adm)stuChips.push(["staff","צוות ומדריכים ("+allStaff.length+")"]);
   s+='<div class="mchips">'
-    +[["active","פעילים ("+cAct+")"],["leaving","מסיימים מחזור ("+cLvg+")"],["inactive","ארכיון / לא פעילים ("+cIna+")"],["all","הכול ("+all.length+")"]].map(function(x){
+    +stuChips.map(function(x){
       return '<button data-stuflt="'+x[0]+'" aria-pressed="'+(STU_FLT===x[0])+'">'+x[1]+'</button>';
     }).join("")+'</div>';
   s+='<input class="in" id="stu_q" type="search" placeholder="חיפוש תלמיד לפי שם, טלפון או מייל..." value="'+esc(STUQ)+'" style="margin-bottom:10px">';
@@ -1382,7 +1374,7 @@ function stuHtml(){
       s+='<tr'+(isSel?' class="sel"':'')+(st==="inactive"?' style="opacity:.6"':'')+'><td><button class="lnk" data-estu="'+esc(p)+'">'+esc((u.first+" "+u.last).trim())+'</button>'
         +(st==="leaving"?'<span class="tag" style="color:var(--warn)">מסיים מחזור</span>':'')
         +(st==="inactive"?'<span class="tag">לא פעיל</span>':'')
-        +(isMinor(u.dob)?'<span class="tag">קטין/ה</span>':'')
+        +(adm&&u.role==="admin"?'<span class="tag" style="background:var(--btn);color:#fff">מנהל</span>':'')+(adm&&u.isTeacher&&u.role!=="admin"?'<span class="tag" style="background:var(--soft);color:var(--btn)">מדריך</span>':'')+(isMinor(u.dob)?'<span class="tag">קטין/ה</span>':'')
         +(function(){if(!adm)return "";var t="",d=coupleDependentsOf(u.id);if(u.creditBalance>0)t+='<span class="tag" style="background:#dff5ea;color:#0f6b3d">זיכוי '+u.creditBalance+' ₪</span>';if(u.billingPayerId){var pr=memberById(u.billingPayerId);t+='<span class="tag">זוג (ע״ח '+esc(pr?pr.first:"בן/בת זוג")+')</span>'}else{if(d.length)t+='<span class="tag">זוג (משלם/ת)</span>';if(u.customPrice!==null&&u.customPrice!==undefined)t+='<span class="tag">'+(u.customPrice===0?'ללא תשלום':'מחיר מיוחד')+'</span>'}return t})()
         +(u.demo?'<span class="tag">דוגמה</span>':'')
         +'</td><td class="ph">'+esc(p)+'</td><td class="em" title="'+esc(u.email||"")+'">'+esc(u.email||"—")+'</td><td class="num"><b>'+cnt+'</b></td>'
