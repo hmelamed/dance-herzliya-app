@@ -230,7 +230,7 @@ var g=new Date().getDay();if(g<5)day=g;
 // ===== Supabase Real Database Client (Phase A: Auth, Members, Courses, Enrollments, Roles) =====
 var SB={url:"https://crhlibtxesnartmrcnix.supabase.co",key:"sb_publishable_i_ZsJsQ0rSAiS4AAqT-cjA_dL9oRiR6"};
 var sbClient=window.supabase?window.supabase.createClient(SB.url,SB.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
-var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={},ALL_M=[],SETQ="",NEXT_SESS={},INST_FLT="all";
+var myMember=null,styleIdMap={},styleKeyById={},cycleIds=[],staffById={},staffKeyById={},ALL_M=[],SETQ="",NEXT_SESS={},INST_FLT="all",MY_COUPLE=null;
 function isAdmin(){return !!(myMember&&myMember.app_role==="admin")}
 function isStaff(){return !!(myMember&&(myMember.app_role==="admin"||myMember.app_role==="teacher"))}
 
@@ -343,11 +343,13 @@ async function sbLoadUser(authUser){
     var mRes=await sbClient.from("members").select("*").eq("auth_user_id",authUser.id).maybeSingle();
     if(!mRes.data){myMember=null;cur="";reg={};prof={};return}
     var m=mRes.data;myMember=m;cur=m.phone;
-    var [rRes,eRes,tRes]=await Promise.all([
+    var [rRes,eRes,tRes,cpRes]=await Promise.all([
       sbClient.from("member_style_roles").select("*").eq("member_id",m.id),
       sbClient.from("enrollments").select("*").eq("member_id",m.id).is("end_cycle",null),
-      sbClient.from("trial_usage").select("*").eq("member_id",m.id)
+      sbClient.from("trial_usage").select("*").eq("member_id",m.id),
+      sbClient.rpc("get_my_couple_info")
     ]);
+    MY_COUPLE=(cpRes&&!cpRes.error&&cpRes.data)?cpRes.data:null;
     prof={};
     (rRes.data||[]).forEach(function(x){
       var k=styleKeyById[x.style_id];
@@ -362,7 +364,7 @@ async function sbLoadUser(authUser){
       var k=styleKeyById[x.style_id];
       if(k)trials[k]={cid:"",label:"נוצל"};
     });
-    U[cur]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:reg,prof:prof,trials:trials,role:m.app_role,isTeacher:m.is_teacher!==undefined?!!m.is_teacher:(m.app_role==="teacher"||m.app_role==="admin"),isStudent:m.is_student!==undefined?!!m.is_student:(m.app_role==="member"),customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||""};
+    U[cur]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:reg,prof:prof,trials:trials,role:m.app_role,isTeacher:m.is_teacher!==undefined?!!m.is_teacher:(m.app_role==="teacher"||m.app_role==="admin"),isStudent:m.is_student!==undefined?!!m.is_student:(m.app_role==="member"),customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null};
     if(isStaff()){
       await sbLoadStaff();
     }
@@ -416,7 +418,7 @@ async function sbLoadStaff(){
         newWho.push([sk,(m.first_name||m.full_name)+(m.app_role==="admin"?" (מנהלת)":"")]);
       }
       if(isS){
-        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role,isTeacher:isT,isStudent:true,customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||""};
+        U[m.phone]={id:m.id,first:m.first_name||m.full_name,last:m.last_name||"",dob:m.birth_date||"",addr:m.address||"",email:m.email||"",exp:EXP_FROM_DB[m.dance_experience]||"",how:m.referral||"",gname:m.guardian_name||"",gphone:m.guardian_phone||"",created:new Date(m.created_at).getTime(),reg:enrByM[m.id]||{},prof:rolByM[m.id]||{},trials:{},role:m.app_role,isTeacher:isT,isStudent:true,customPrice:(m.custom_price!==null&&m.custom_price!==undefined)?Number(m.custom_price):null,customPriceNote:m.custom_price_note||"",billingPayerId:m.billing_payer_id||null};
       }
     });
     if(newWho.length){
@@ -1003,8 +1005,20 @@ function adminHtml(){
   MK.forEach(function(x,i){var c=cl(x.cid);s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+fd(pd(x.d))+' · '+title(c)+'</b><span class="meta">'+HN[x.hall]+' · '+whoName(x.t)+'</span></div><button class="go in" data-mdel="'+(i+1)+'">מחיקה</button></div>'});
   return s}
 var EF={},EP="",EC="",EE="",EV={pend:"",code:""};
-var FL={first:"שם פרטי",last:"שם משפחה",dob:"תאריך לידה",phone:"טלפון",addr:"כתובת",email:"אימייל",exp:"ניסיון בריקוד",how:"איך שמעו עלינו",gname:"שם ההורה",gphone:"טלפון ההורה",cprice:"מחיר מיוחד",cnote:"הערת מחיר"};
-function loadEF(p,ctx){var u=U[p];EF={first:u.first,last:u.last,dob:u.dob,phone:p,addr:u.addr,email:u.email||"",exp:u.exp,how:u.how||"",gname:u.gname||"",gphone:u.gphone||"",cprice:(u.customPrice!==null&&u.customPrice!==undefined)?String(u.customPrice):"",cnote:u.customPriceNote||""};EP=p;EC=ctx;EE="";EV={pend:"",code:""}}
+function memberById(id){
+  if(!id)return null;
+  var ks=Object.keys(U);
+  for(var i=0;i<ks.length;i++){if(U[ks[i]]&&U[ks[i]].id===id)return U[ks[i]]}
+  return null;
+}
+function coupleDependentsOf(id){
+  if(!id)return [];
+  var out=[];
+  Object.keys(U).forEach(function(p){var u=U[p];if(u&&u.billingPayerId===id)out.push({phone:p,u:u})});
+  return out;
+}
+var FL={first:"שם פרטי",last:"שם משפחה",dob:"תאריך לידה",phone:"טלפון",addr:"כתובת",email:"אימייל",exp:"ניסיון בריקוד",how:"איך שמעו עלינו",gname:"שם ההורה",gphone:"טלפון ההורה",bpayer:"חיוב זוגי",cprice:"מחיר מיוחד",cnote:"הערת מחיר"};
+function loadEF(p,ctx){var u=U[p];EF={first:u.first,last:u.last,dob:u.dob,phone:p,addr:u.addr,email:u.email||"",exp:u.exp,how:u.how||"",gname:u.gname||"",gphone:u.gphone||"",bpayer:u.billingPayerId?String(u.billingPayerId):"",cprice:(u.customPrice!==null&&u.customPrice!==undefined)?String(u.customPrice):"",cnote:u.customPriceNote||""};EP=p;EC=ctx;EE="";EV={pend:"",code:""}}
 function efield(id,label,type,val,ph){return '<label class="f"><span>'+label+'</span><input class="in" id="e_'+id+'" type="'+type+'" value="'+esc(val||"")+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'}
 function esel(id,label,arr,val){return '<label class="f"><span>'+label+'</span><select class="in" id="e_'+id+'"><option value="">בחר/י</option>'+arr.map(function(o){return '<option'+(o===val?' selected':'')+'>'+o+'</option>'}).join("")+'</select></label>'}
 function vmem(f,old){
@@ -1027,7 +1041,23 @@ function memberFormHtml(){
   s+=EC==="staff"?'<div class="meta" style="margin:-6px 0 10px">שינוי הטלפון משנה את מספר הכניסה של התלמיד/ה, והשינוי נרשם.</div>':'<div class="meta" style="margin:-6px 0 10px">שינוי הטלפון מצריך אימות בקוד SMS למספר החדש.</div>';
   s+=efield("addr","כתובת (רחוב ועיר)","text",f.addr)+efield("email","אימייל","email",f.email)+esel("exp","ניסיון בריקוד",EXP,f.exp)+esel("how","איך שמעת עלינו?",HOW,f.how);
   if(isMinor(f.dob))s+=efield("gname","שם ההורה / האפוטרופוס","text",f.gname)+efield("gphone","טלפון ההורה / האפוטרופוס","tel",f.gphone,"05X-XXXXXXX");
-  if(EC==="staff"&&isAdmin()){s+='<div class="note" style="margin:10px 0 8px"><b>מחיר מיוחד (מנהלת בלבד)</b><br>להשאיר ריק למחירון רגיל. להזין <b>0</b> לפטור מתשלום (משפחה / מדריך / בן זוג), או סכום מוסכם למחזור של 4 שבועות.</div>'+efield("cprice","מחיר מיוחד למחזור (₪)","number",f.cprice,"לפי מחירון רגיל")+efield("cnote","הערה למחיר מיוחד (אופציונלי)","text",f.cnote,"למשל: זוג / משפחה / מדריך")}
+  if(EC==="staff"&&isAdmin()){
+    var deps=coupleDependentsOf(u.id);
+    s+='<div class="note" style="margin:10px 0 8px"><b>חיוב זוגי ומחיר מיוחד (מנהלת בלבד)</b><br>';
+    if(deps.length){
+      s+='תלמיד/ה זה מוגדר/ת כ<b>משלם/ת ראשי/ת לזוג</b> עם: <b>'+deps.map(function(d){return esc((d.u.first+" "+d.u.last).trim())}).join(", ")+'</b>.<br>כברירת מחדל יחויב לפי <b>מחירון זוג</b>. לזוג לא הומוגני ניתן להזין למטה מחיר מיוחד (Override) למחזור.</div>';
+    }else{
+      var otherStus=Object.keys(U).filter(function(p){var x=U[p];return x&&x.isStudent!==false&&x.id&&x.id!==u.id&&!x.billingPayerId}).sort(function(a,b){return String(U[a].first+" "+U[a].last).localeCompare(String(U[b].first+" "+U[b].last),"he")});
+      s+='לחיוב זוגי רגיל: בחר/י כאן את בן/בת הזוג המשלם/ת. בן/בת הזוג הראשי/ת ישלם לפי מחירון זוג (או מחיר מיוחד), והתלמיד/ה הנוכחי/ת ינוהל בנפרד בשיעורים אך ללא חיוב נפרד.</div>';
+      s+='<label class="f"><span>בן/בת זוג משלם/ת (חיוב זוגי)</span><select class="in" id="e_bpayer"><option value="">ללא (חיוב עצמאי)</option>'
+        +otherStus.map(function(p){var x=U[p];return '<option value="'+x.id+'"'+(String(f.bpayer)===String(x.id)?' selected':'')+'>'+esc((x.first+" "+x.last).trim()+" · "+p)+'</option>'}).join("")
+        +'</select></label>';
+    }
+    if(!f.bpayer){
+      s+=efield("cprice",deps.length?"מחיר מיוחד לזוג — Override למחזור (₪)":"מחיר מיוחד למחזור (₪)", "number", f.cprice, deps.length?"לפי מחירון זוג רגיל":"לפי מחירון יחיד רגיל")
+        +efield("cnote","הערה למחיר מיוחד (אופציונלי)","text",f.cnote,deps.length?"למשל: זוג לא הומוגני":"למשל: משפחה / מדריך / הנחה");
+    }
+  }
   s+=(EE?'<div class="low" style="margin-bottom:8px">'+EE+'</div>':'')+'<div class="row" style="margin-top:4px"><button class="go" data-esave="1">שמירת שינויים</button>'+(EC==="staff"?'<button class="go in" data-eclose="1">סגירה</button>':'')+'</div></div>';
   return s}
 var CR={open:false,email:"",pass:"",pass2:"",err:"",ok:""};
@@ -1087,9 +1117,11 @@ async function sbUpdateMember(f,targetId,includePrice){
     guardian_phone:isMinor(f.dob)?cleanPhone(f.gphone):null
   };
   if(includePrice&&isAdmin()){
+    var bp=String(f.bpayer||"").trim();
+    payload.billing_payer_id=bp?parseInt(bp,10):null;
     var cs=String(f.cprice===undefined||f.cprice===null?"":f.cprice).trim();
-    payload.custom_price=cs===""?null:parseInt(cs,10);
-    payload.custom_price_note=(f.cnote||"").trim()||null;
+    payload.custom_price=bp?null:(cs===""?null:parseInt(cs,10));
+    payload.custom_price_note=bp?null:((f.cnote||"").trim()||null);
   }
   await sbClient.from("members").update(payload).eq("id",mid);
 }
@@ -1099,8 +1131,10 @@ function applyEdit(old,f,by){
   var u=U[old],np=cleanPhone(f.phone),ch=[];
   ["first","last","dob","addr","email","exp","how","gname","gphone"].forEach(function(k){var nv=String(f[k]||"").trim();if(k==="gphone")nv=cleanPhone(nv);if(String(u[k]||"")!==nv){u[k]=nv;ch.push(k)}});
   if(canPrice){
+    var bp=String(f.bpayer||"").trim(),nbp=bp?parseInt(bp,10):null;
+    if((u.billingPayerId||null)!==nbp){u.billingPayerId=nbp;ch.push("bpayer")}
     var cs=String(f.cprice===undefined||f.cprice===null?"":f.cprice).trim();
-    var ncp=cs===""?null:parseInt(cs,10),ncn=(f.cnote||"").trim();
+    var ncp=nbp?null:(cs===""?null:parseInt(cs,10)),ncn=nbp?"":(f.cnote||"").trim();
     if(u.customPrice!==ncp){u.customPrice=ncp;ch.push("cprice")}
     if((u.customPriceNote||"")!==ncn){u.customPriceNote=ncn;ch.push("cnote")}
   }
@@ -1138,7 +1172,7 @@ function stuHtml(){
     var u=U[p],cnt=Object.keys(u.reg||{}).length;
     s+='<tr><td><button class="lnk" data-estu="'+esc(p)+'">'+esc((u.first+" "+u.last).trim())+'</button>'
       +(isMinor(u.dob)?'<span class="tag">קטין/ה</span>':'')
-      +(isAdmin()&&u.customPrice!==null&&u.customPrice!==undefined?'<span class="tag">'+(u.customPrice===0?'ללא תשלום':'מחיר מיוחד: '+u.customPrice+' ₪')+'</span>':'')
+      +(function(){if(!isAdmin())return "";var t="",d=coupleDependentsOf(u.id);if(u.billingPayerId){var pr=memberById(u.billingPayerId);t+='<span class="tag">זוג (ע״ח '+esc(pr?pr.first:"בן/בת זוג")+')</span>'}else{if(d.length)t+='<span class="tag">זוג (משלם/ת)</span>';if(u.customPrice!==null&&u.customPrice!==undefined)t+='<span class="tag">'+(u.customPrice===0?'ללא תשלום':'מחיר מיוחד: '+u.customPrice+' ₪')+'</span>'}return t})()
       +(u.demo?'<span class="tag">דוגמה</span>':'')
       +'</td><td class="ph">'+esc(p)+'</td><td class="em" title="'+esc(u.email||"")+'">'+esc(u.email||"—")+'</td><td class="num"><b>'+cnt+'</b></td></tr>';
   });
@@ -1589,7 +1623,18 @@ function stLessons(r){
   var mk=MK.filter(function(m){var d=pd(m.d);return d>=r[0]&&d<=r[1]}).length,miss=0,a=r[2]<0?0:r[2],b=r[2]<0?CYS.length-1:r[2];
   for(var i=a;i<=b;i++)cyProblems(i).forEach(function(q){miss+=Math.max(0,4-q.n)});
   return{held:held,closed:closed,evc:evc,xc:xc,mk:mk,miss:miss}}
-function stSubs(us){var o=0,t={0:0,1:0,2:0},rev=[0,0,0];us.forEach(function(u){var n=Object.keys(u.reg||{}).length;if(!n)return;var k=n>=4?2:n>=2?1:0;var pr=(u.customPrice!==null&&u.customPrice!==undefined)?u.customPrice:PRICE[k][0];t[k]++;rev[k]+=pr;o+=pr});return{total:o,cnt:t,rev:rev}}
+function stSubs(us){
+  var o=0,t={0:0,1:0,2:0},rev=[0,0,0],payers={};
+  us.forEach(function(u){if(u.billingPayerId)payers[u.billingPayerId]=true});
+  us.forEach(function(u){
+    if(u.billingPayerId)return;
+    var n=Object.keys(u.reg||{}).length;if(!n)return;
+    var k=n>=4?2:n>=2?1:0,isCouple=!!(u.id&&payers[u.id]);
+    var pr=(u.customPrice!==null&&u.customPrice!==undefined)?u.customPrice:PRICE[k][isCouple?1:0];
+    t[k]++;rev[k]+=pr;o+=pr;
+  });
+  return{total:o,cnt:t,rev:rev};
+}
 function statsHtml(){
   var fin=isAdmin(),r=stRange(),i0=r[2],us=stUsers(),n=us.length,td=new Date();
   var s=subtabs()+whoSel()+'<h2>סטטיסטיקות</h2><select id="stc" class="in" style="margin-bottom:10px" aria-label="תקופה"><option value="-1"'+(i0===-1?" selected":"")+'>כל התקופה</option>'+CYS.map(function(c,i){return '<option value="'+i+'"'+(i===i0?" selected":"")+'>מחזור '+(i+1)+' ('+fd(c[0])+'–'+fd(c[1])+')</option>'}).join("")+'</select>';
@@ -1755,10 +1800,13 @@ function render0(){
   }else if(tab==="mine"){
     var mine=C.filter(function(c){return reg[c.id]}).sort(function(a,b){return a.day-b.day||a.h-b.h}),n=mine.length;
     var uMe=cur&&U[cur],hasCustom=uMe&&uMe.customPrice!==null&&uMe.customPrice!==undefined;
-    var p=hasCustom?uMe.customPrice:(n?PRICE[n>=4?2:n>=2?1:0][0]:0);
+    var cpRole=MY_COUPLE&&MY_COUPLE.role,cpName=MY_COUPLE&&MY_COUPLE.partner_name;
+    var isSec=(cpRole==="secondary")||!!(uMe&&uMe.billingPayerId);
+    var isPri=(cpRole==="primary")||!!(uMe&&uMe.id&&coupleDependentsOf(uMe.id).length);
+    var p=isSec?0:(hasCustom?uMe.customPrice:(n?PRICE[n>=4?2:n>=2?1:0][isPri?1:0]:0));
     var dp=pre>=3?(PREPAY.d3||10):pre===2?(PREPAY.d2||5):0,tot=Math.round(p*pre*(100-dp)/100);
-    var pLbl=hasCustom?("מחיר מיוחד למחזור של 4 שבועות"+(uMe.customPriceNote?" · "+esc(uMe.customPriceNote):"")):"מחיר ליחיד למחזור של 4 שבועות, לפי המחירון";
-    h+='<div class="box"><div class="meta">'+pLbl+'</div><div class="p">'+(hasCustom||n?p+" ₪":"—")+'</div><div class="meta" style="margin:10px 0 6px">תשלום מראש (מספר מחזורים)</div><div class="chips">'+(PREPAY.opts||[1,2,3,6,13]).map(function(x){return '<button data-pre="'+x+'" aria-pressed="'+(pre===x)+'">'+x+'</button>'}).join("")+'</div>'+(n&&pre>1?'<div class="meta" style="margin-top:8px">סה״כ '+tot+' ₪ אחרי הנחה של '+dp+'%</div>':'')+'</div>';
+    var pLbl=isSec?("חיוב זוגי — משולם ע״י "+esc(cpName||"בן/בת הזוג")):(isPri?(hasCustom?("מחיר מיוחד לזוג למחזור של 4 שבועות (עם "+esc(cpName||"בן/בת הזוג")+")"+(uMe.customPriceNote?" · "+esc(uMe.customPriceNote):"")):("מחיר לזוג למחזור של 4 שבועות (עם "+esc(cpName||"בן/בת הזוג")+"), לפי המחירון")):(hasCustom?("מחיר מיוחד למחזור של 4 שבועות"+(uMe.customPriceNote?" · "+esc(uMe.customPriceNote):"")):"מחיר ליחיד למחזור של 4 שבועות, לפי המחירון"));
+    h+='<div class="box"><div class="meta">'+pLbl+'</div><div class="p">'+(isSec?"0 ₪":(hasCustom||n?p+" ₪":"—"))+'</div><div class="meta" style="margin:10px 0 6px">תשלום מראש (מספר מחזורים)</div><div class="chips">'+(PREPAY.opts||[1,2,3,6,13]).map(function(x){return '<button data-pre="'+x+'" aria-pressed="'+(pre===x)+'">'+x+'</button>'}).join("")+'</div>'+(n&&pre>1?'<div class="meta" style="margin-top:8px">סה״כ '+tot+' ₪ אחרי הנחה של '+dp+'%</div>':'')+'</div>';
     h+='<div class="note">ההרשמה לקורס היא למחזור של 4 שיעורים ומתחדשת עד שמבטלים. בבוקר כל שיעור מתקבלת הודעה לאישור הגעה. כאן אפשר לנסות את האישור.</div>';
     var ci=cyNow(),lst='';for(var j=ci;j<Math.min(ci+4,13);j++){lst+='<div class="meta">מחזור '+(j+1)+': '+fd(CYS[j][0])+' עד '+fd(CYS[j][1])+(j>0&&gapDays(j)>0?' · '+gapDays(j)+' ימי חופשה לפניו':'')+'</div>'}
     h+='<div class="box"><b>המחזורים הקרובים</b>'+lst+'</div>';
@@ -1916,7 +1964,7 @@ document.addEventListener("click",function(e){
 document.addEventListener("change",function(e){
   var t=e.target,D=t.dataset;
   if((t.id||"").indexOf("v_")===0||(t.id||"").indexOf("vt_")===0){evSet(t.id,t.value);if(["v_h","v_e","v_venue"].indexOf(t.id)>-1||(t.id==="v_date"&&(!t.value||isDateFull(t.value))))render()}
-  else if((t.id||"").indexOf("e_")===0){var wm=t.id==="e_dob"?isMinor(EF.dob):false;if(t.id==="e_code")EV.code=t.value;else EF[t.id.slice(2)]=t.value;if(t.id==="e_dob"&&(!t.value||isDateFull(t.value))&&isMinor(t.value)!==wm)render()}
+  else if((t.id||"").indexOf("e_")===0){var wm=t.id==="e_dob"?isMinor(EF.dob):false;if(t.id==="e_code")EV.code=t.value;else EF[t.id.slice(2)]=t.value;if((t.id==="e_dob"&&(!t.value||isDateFull(t.value))&&isMinor(t.value)!==wm)||t.id==="e_bpayer")render()}
   else if(/^cy_\d+[ft]$/.test(t.id||"")){if(isDateFull(t.value))cySet(t.id,t.value)}
   else if((t.id||"").indexOf("xf_")===0){XF[t.id.slice(3)]=t.value;XF.err=""}
   else if((t.id||"").indexOf("mf_")===0){var k=t.id.slice(3);MF[k]=(k==="h")?+t.value:t.value;if(k==="cid")MF.t=tids(cl(t.value))[0];MF.err="";if(k==="cid")render()}
