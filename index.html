@@ -101,6 +101,20 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 .lnk{border:0;background:none;padding:0;margin:0;color:var(--btn);font:inherit;font-weight:600;text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .lnk:hover{opacity:.8}
 .tag{display:inline-block;font-size:11px;background:var(--soft);color:var(--mute);border-radius:6px;padding:1px 5px;margin-inline-start:4px;font-weight:500}
+.rtb{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:var(--soft);border:1.5px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
+.rtb button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:4px 9px;border-radius:7px;cursor:pointer;min-width:30px}
+.rtb button:hover{border-color:var(--btn);background:var(--soft)}
+.rte{min-height:170px;max-height:420px;overflow-y:auto;padding:12px;border:1.5px solid var(--line);border-radius:0 0 10px 10px;background:var(--card);color:var(--ink);font-size:15px;line-height:1.6;outline:none}
+.rte:focus{border-color:var(--btn)}
+.rte img{max-width:100%;height:auto;border-radius:10px;display:block;margin:8px 0}
+.mchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 10px}
+.mchips button{border:1.5px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;cursor:pointer}
+.mchips button[aria-pressed="true"]{border-color:var(--btn);background:var(--soft);font-weight:700}
+.prev-mail{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-top:8px}
+.prev-mail-hd{background:var(--soft);padding:8px 12px;font-size:13px;border-bottom:1px solid var(--line)}
+.prev-mail-bd{padding:14px;font-size:15px;line-height:1.6}
+.prev-mail-bd img{max-width:100%;height:auto;border-radius:10px}
+.prev-wa{background:#e7ffdb;color:#111b21;border-radius:12px;padding:10px 14px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;margin-top:8px;border:1px solid #c6e6b8}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -456,7 +470,7 @@ refresh:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',arrow:'<path d="M19 12H5M11
 function ic(n,sz){sz=sz||18;return '<svg class="ic" viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||"")+'</svg>'}
 var NI={sched:"calendar",mine:"ticket",prof:"user",inst:"clipboard"};
 var SE={bl:"💃",sa:"🔥",ws:"🤠",li:"🎷",ta:"🌹",ld:"👠"},SC={bl:"#007872",sa:"#e4572e",ws:"#3f7cac",li:"#d99a00",ta:"#a4243b",ld:"#c2548c"};
-var ICT={"הרשמה":"plus","רשום/ה":"check","רשימת המתנה":"clock","מגיע/ה":"check","לא מגיע/ה":"x","ביטול":"x","ביטול הרשמה":"x","סגירה":"x","מחיקה":"trash","הסרה":"trash","רישום":"userplus","כניסה":"login","שליחת קוד":"send","אישור":"check","קביעת שיעור":"calplus","קביעת שיעור השלמה":"calplus","הוספת סגירה":"plus","ביטול השיעור":"x","שיעור השלמה":"refresh","הרשמה לשיעור ניסיון חינם":"gift","הרשמה לקורס":"plus","המשך לאימות טלפון":"arrow","שמירת שינויים":"check","עריכה":"pencil","אירוע חדש":"plus","שמירת אירוע":"check","הוספת מדרגה":"plus","מדרגות אוטומטיות":"refresh","עריכה וניהול":"pencil","הרשמה לאירוע":"ticket","מחיקת אירוע":"trash","יצירת אירוע לדוגמה":"plus","טעינת נתוני דוגמה":"plus","מחיקת נתוני דוגמה":"trash","שיעור קבוצתי חדש":"plus","שמירת שיעור":"check","אישור מחיקה":"trash","סגנון חדש":"plus","שמירת סגנון":"check","אולם חדש":"plus","שמירת אולם":"check","שמירת רמות":"check","שמירת מחירון":"check","שמירת ימים ושעות":"check","שמירת רשימות ותזכורות":"check","שמירת תבניות זמינות":"check","הוספה":"plus"};
+var ICT={"הרשמה":"plus","רשום/ה":"check","רשימת המתנה":"clock","מגיע/ה":"check","לא מגיע/ה":"x","ביטול":"x","ביטול הרשמה":"x","סגירה":"x","מחיקה":"trash","הסרה":"trash","רישום":"userplus","כניסה":"login","שליחת קוד":"send","אישור":"check","קביעת שיעור":"calplus","קביעת שיעור השלמה":"calplus","הוספת סגירה":"plus","ביטול השיעור":"x","שיעור השלמה":"refresh","הרשמה לשיעור ניסיון חינם":"gift","הרשמה לקורס":"plus","המשך לאימות טלפון":"arrow","שמירת שינויים":"check","עריכה":"pencil","אירוע חדש":"plus","שמירת אירוע":"check","הוספת מדרגה":"plus","מדרגות אוטומטיות":"refresh","עריכה וניהול":"pencil","הרשמה לאירוע":"ticket","מחיקת אירוע":"trash","יצירת אירוע לדוגמה":"plus","טעינת נתוני דוגמה":"plus","מחיקת נתוני דוגמה":"trash","שיעור קבוצתי חדש":"plus","שמירת שיעור":"check","אישור מחיקה":"trash","סגנון חדש":"plus","שמירת סגנון":"check","אולם חדש":"plus","שמירת אולם":"check","שמירת רמות":"check","שמירת מחירון":"check","שמירת ימים ושעות":"check","שמירת רשימות ותזכורות":"check","שמירת תבניות זמינות":"check","הוספה":"plus","שליחת מייל ניסיון":"send","ניקוי סינון":"refresh","תצוגה מקדימה":"calendar","שליחה לנמענים":"megaphone"};
 function decorate(){
   var els=document.querySelectorAll("#main button.go,#sheet button.go");
   for(var i=0;i<els.length;i++){var b=els[i];if(b.dataset.ic)continue;var t=(b.textContent||"").trim(),n=ICT[t];
@@ -590,7 +604,7 @@ function levelWarn(c){
   return '<div class="note" style="border:1.5px solid var(--warn)">שיעור הניסיון מומלץ ברמה 1. ב'+c.level+' כדאי לוודא התאמה מול '+tchr(c)+' לפני ההגעה. אפשר להירשם וההרשמה תאושר.</div>'}
 function closeNote(){var t=new Date(),o=CL.filter(function(z){return pd(z.to)>=new Date(t.getFullYear(),t.getMonth(),t.getDate())}).slice(0,3);return o.map(function(z){return '<div class="note">סגור: '+fd(pd(z.from))+(z.to!==z.from?'–'+fd(pd(z.to)):'')+' · '+esc(z.r)+'</div>'}).join("")}
 var itab="cal",CZ={from:"",to:"",r:"חג",err:""};
-function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["st","סטטיסטיקות"]];if(isAdmin()){t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"]);t.push(["set","הגדרות"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
+function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["msg","הודעות"],["st","סטטיסטיקות"]];if(isAdmin()){t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"]);t.push(["set","הגדרות"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
 function whoSel(){return ""}
 function evtAt(k,h){for(var i=0;i<EVS.length;i++){var v=EVS[i];if(v.date===k&&h>=v.h&&h<v.e)return v}return null}
 function isCourseActiveOn(c,d){return !c.endsOn||iso(d)<c.endsOn}
@@ -1091,6 +1105,256 @@ function stuHtml(){
       +'</td><td class="ph">'+esc(p)+'</td><td class="em" title="'+esc(u.email||"")+'">'+esc(u.email||"—")+'</td><td class="num"><b>'+cnt+'</b></td></tr>';
   });
   return s+'</tbody></table></div>'}
+
+var MSG={
+  ch:{email:true,wa:false},
+  f:{styles:[],levels:[],courses:[],roles:[],exp:"",how:"",age:"all",enrolled:"all",q:""},
+  excl:{},
+  subj:"",
+  html:"",
+  testEmail:"",
+  showRec:false,
+  showPrev:false,
+  err:"",
+  ok:"",
+  log:[]
+};
+try{var _ml=JSON.parse(localStorage.getItem("dh-msg-log")||"[]");if(Array.isArray(_ml))MSG.log=_ml}catch(e){}
+function msgSaveLog(){try{localStorage.setItem("dh-msg-log",JSON.stringify(MSG.log.slice(0,15)))}catch(e){}}
+function msgResetFilters(){MSG.f={styles:[],levels:[],courses:[],roles:[],exp:"",how:"",age:"all",enrolled:"all",q:""};MSG.excl={};render()}
+function msgToggleArr(arr,val){var i=arr.indexOf(val);if(i>-1)arr.splice(i,1);else arr.push(val)}
+function msgFiltered(){
+  var f=MSG.f,q=(f.q||"").trim().toLowerCase();
+  return Object.keys(U).filter(function(p){
+    var u=U[p];if(!u||u.isStudent===false)return false;
+    if(q){
+      var hay=((u.first||"")+" "+(u.last||"")+" "+p+" "+(u.email||"")).toLowerCase();
+      if(hay.indexOf(q)===-1)return false;
+    }
+    var regIds=Object.keys(u.reg||{});
+    if(f.enrolled==="yes"&&!regIds.length)return false;
+    if(f.enrolled==="no"&&regIds.length)return false;
+    if(f.age==="minor"&&!isMinor(u.dob))return false;
+    if(f.age==="adult"&&isMinor(u.dob))return false;
+    if(f.exp&&u.exp!==f.exp)return false;
+    if(f.how&&u.how!==f.how)return false;
+    if(f.courses.length){
+      if(!f.courses.some(function(cid){return u.reg&&u.reg[cid]}))return false;
+    }
+    if(f.styles.length&&f.levels.length){
+      var okSL=regIds.some(function(cid){var c=cl(cid);return c&&f.styles.indexOf(c.k)>-1&&f.levels.indexOf(c.levelNum)>-1});
+      if(!okSL)return false;
+    }else if(f.styles.length){
+      var okS=f.styles.some(function(sk){return (u.prof&&u.prof[sk]&&u.prof[sk].role)||regIds.some(function(cid){var c=cl(cid);return c&&c.k===sk})});
+      if(!okS)return false;
+    }else if(f.levels.length){
+      var okL=regIds.some(function(cid){var c=cl(cid);return c&&f.levels.indexOf(c.levelNum)>-1});
+      if(!okL)return false;
+    }
+    if(f.roles.length){
+      var okR=false;
+      var stKeys=f.styles.length?f.styles:Object.keys(u.prof||{});
+      stKeys.forEach(function(sk){if(u.prof&&u.prof[sk]&&f.roles.indexOf(u.prof[sk].role)>-1)okR=true});
+      if(!okR)regIds.forEach(function(cid){var r=u.reg[cid];if(r&&f.roles.indexOf(r.role)>-1)okR=true});
+      if(!okR)return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    var ua=U[a],ub=U[b];
+    return String((ua.first||"")+" "+(ua.last||"")).localeCompare(String((ub.first||"")+" "+(ub.last||"")),"he");
+  });
+}
+function msgSelected(filtered){return filtered.filter(function(p){return !MSG.excl[p]})}
+function msgPlainText(htmlStr){
+  var d=document.createElement("div");d.innerHTML=htmlStr||"";
+  return (d.innerText||d.textContent||"").replace(/\n{3,}/g,"\n\n").trim();
+}
+function msgApplyVars(str,firstName){
+  return String(str||"").replace(/\{שם_פרטי\}/g,firstName||"רקדן/ית");
+}
+function msgHtml(){
+  if(!MSG.testEmail&&cur&&U[cur]&&U[cur].email)MSG.testEmail=U[cur].email;
+  var f=MSG.f,flt=msgFiltered(),sel=msgSelected(flt);
+  var withEmail=sel.filter(function(p){return U[p]&&U[p].email}).length;
+  var s=subtabs()+'<h2>שליחת הודעות לתלמידים</h2>';
+  s+='<div class="note">פתוח לכל המדריכים. ניתן לסנן נמענים, לעצב הודעה עם תמונות וגרפיקה ולשלוח <b>מייל ניסיון</b> לתיבת מייל נבחרת. שליחה המונית למייל ול-WhatsApp תופעל בהמשך לאחר חיבור ספק חיצוני.</div>';
+
+  // 1. Channels
+  s+='<div class="box"><b>1. ערוץ שליחה</b><div class="chips" style="margin-top:8px">'
+    +'<button data-mch="email" aria-pressed="'+MSG.ch.email+'">✉️ מייל</button>'
+    +'<button data-mch="wa" aria-pressed="'+MSG.ch.wa+'">💬 WhatsApp</button>'
+    +'</div></div>';
+
+  // 2. Recipient Filters
+  var stKeys=Object.keys(ST_FULL);
+  var cSorted=C.slice().sort(function(a,b){return a.day-b.day||a.h-b.h});
+  s+='<div class="box"><div class="row" style="margin:0 0 8px;align-items:center"><b style="flex:1">2. סינון נמענים</b><button class="go in" style="flex:0;padding:5px 12px;font-size:13px" data-mreset="1">ניקוי סינון</button></div>';
+  s+='<input class="in" id="mf_q" type="search" placeholder="חיפוש לפי שם, טלפון או מייל..." value="'+esc(f.q)+'" style="margin-bottom:10px">';
+
+  s+='<div class="meta">סגנונות ריקוד (אפשר לבחור כמה)</div><div class="mchips">'
+    +stKeys.map(function(k){return '<button data-mfs="'+k+'" aria-pressed="'+(f.styles.indexOf(k)>-1)+'">'+esc((SE[k]||"")+" "+ST_FULL[k])+'</button>'}).join("")+'</div>';
+
+  s+='<div class="meta">רמות (אפשר לבחור כמה)</div><div class="mchips">'
+    +LEVELS_LIST.map(function(lv){return '<button data-mfl="'+lv.num+'" aria-pressed="'+(f.levels.indexOf(+lv.num)>-1)+'">'+esc(lv.label)+'</button>'}).join("")+'</div>';
+
+  s+='<div class="meta">קורס ספציפי (אפשר לבחור כמה)</div><div class="mchips">'
+    +cSorted.map(function(c){return '<button data-mfc="'+c.id+'" aria-pressed="'+(f.courses.indexOf(c.id)>-1)+'">'+esc(DAYS[c.day]+" "+c.h+":00 · "+title(c))+'</button>'}).join("")+'</div>';
+
+  s+='<div class="meta">תפקיד בריקוד</div><div class="mchips">'
+    +["L","F","B"].map(function(r){return '<button data-mfr="'+r+'" aria-pressed="'+(f.roles.indexOf(r)>-1)+'">'+RL[r]+'</button>'}).join("")+'</div>';
+
+  s+='<div class="row" style="margin:4px 0 8px">'
+    +'<label class="f" style="flex:1;margin:0"><span>ניסיון בריקוד</span><select class="in" id="mf_exp"><option value="">הכול</option>'+EXP.map(function(o){return '<option'+(f.exp===o?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select></label>'
+    +'<label class="f" style="flex:1;margin:0"><span>מקור הגעה</span><select class="in" id="mf_how"><option value="">הכול</option>'+HOW.map(function(o){return '<option'+(f.how===o?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select></label>'
+    +'</div>';
+
+  s+='<div class="row" style="margin:0 0 10px">'
+    +'<label class="f" style="flex:1;margin:0"><span>קבוצת גיל</span><select class="in" id="mf_age"><option value="all"'+(f.age==="all"?" selected":"")+'>הכול</option><option value="adult"'+(f.age==="adult"?" selected":"")+'>בוגרים (18+)</option><option value="minor"'+(f.age==="minor"?" selected":"")+'>קטינים (עד 18)</option></select></label>'
+    +'<label class="f" style="flex:1;margin:0"><span>סטטוס הרשמה</span><select class="in" id="mf_enr"><option value="all"'+(f.enrolled==="all"?" selected":"")+'>הכול</option><option value="yes"'+(f.enrolled==="yes"?" selected":"")+'>רשומים לקורס</option><option value="no"'+(f.enrolled==="no"?" selected":"")+'>ללא קורס פעיל</option></select></label>'
+    +'</div>';
+
+  s+='<div class="note" style="margin-bottom:8px">נמצאו <b>'+flt.length+'</b> תלמידים תואמים · נבחרו לשליחה: <b>'+sel.length+'</b> ('+withEmail+' עם מייל, '+sel.length+' עם טלפון)</div>';
+  s+='<div class="row" style="margin:0"><button class="go in" style="font-size:13px;padding:7px 10px" data-mshowrec="1">'+(MSG.showRec?'הסתרת רשימת נמענים':'הצגת / בחירת נמענים ('+sel.length+')')+'</button>'
+    +(flt.length?'<button class="go in" style="font-size:13px;padding:7px 10px" data-mselall="1">בחר הכול</button><button class="go in" style="font-size:13px;padding:7px 10px" data-mselnone="1">נקה בחירה</button>':'')+'</div>';
+
+  if(MSG.showRec&&flt.length){
+    s+='<div class="tbl-wrap" style="margin-top:10px;max-height:240px;overflow-y:auto"><table class="tbl"><thead><tr><th style="width:32px"></th><th>שם</th><th>טלפון</th><th>מייל</th></tr></thead><tbody>';
+    flt.forEach(function(p){
+      var u=U[p],ck=!MSG.excl[p];
+      s+='<tr><td><input type="checkbox" data-mrec="'+esc(p)+'"'+(ck?' checked':'')+'></td><td>'+esc((u.first+" "+u.last).trim())+'</td><td class="ph">'+esc(p)+'</td><td class="em">'+esc(u.email||"—")+'</td></tr>';
+    });
+    s+='</tbody></table></div>';
+  }
+  s+='</div>';
+
+  // 3. Rich Text & Media Editor
+  s+='<div class="box"><b>3. עריכת תוכן ההודעה (כולל תמונות וגרפיקה)</b>';
+  if(MSG.ch.email){
+    s+='<label class="f" style="margin-top:10px"><span>נושא המייל</span><input class="in" id="msg_subj" type="text" placeholder="למשל: הזמנה לערב סלסה מיוחד בסטודיו!" value="'+esc(MSG.subj)+'"></label>';
+  }
+  s+='<div class="meta" style="margin:8px 0 4px">תוכן ההודעה (אפשר לשלב <code>{שם_פרטי}</code> לפנייה אישית)</div>';
+  s+='<div class="rtb">'
+    +'<button type="button" data-mfmt="bold" title="הדגשה"><b>B</b></button>'
+    +'<button type="button" data-mfmt="italic" title="נטוי"><i>I</i></button>'
+    +'<button type="button" data-mfmt="underline" title="קו תחתון"><u>U</u></button>'
+    +'<button type="button" data-mfmt="h3" title="כותרת">כותרת</button>'
+    +'<button type="button" data-mfmt="list" title="רשימה">• רשימה</button>'
+    +'<button type="button" data-mfmt="link" title="קישור">🔗 קישור</button>'
+    +'<button type="button" data-mfmt="right" title="יישור לימין">ימין</button>'
+    +'<button type="button" data-mfmt="center" title="מרכוז">מרכז</button>'
+    +'<button type="button" data-mfmt="var" title="שם פרטי של התלמיד">+ {שם_פרטי}</button>'
+    +'<button type="button" data-mfmt="imgfile" title="העלאת תמונה מהמכשיר">🖼️ תמונה מקובץ</button>'
+    +'<button type="button" data-mfmt="imgurl" title="תמונה מקישור">🌐 תמונה מקישור</button>'
+    +'<button type="button" data-mfmt="banner" title="הוספת באנר מעוצב של הסטודיו">✨ באנר סטודיו</button>'
+    +'<button type="button" data-mfmt="clear" title="ניקוי עיצוב">ניקוי</button>'
+    +'</div>'
+    +'<input type="file" id="msg_imgfile" accept="image/*" style="display:none">'
+    +'<div class="rte" id="msg_ed" contenteditable="true" dir="rtl">'+MSG.html+'</div>';
+
+  s+='<div class="row" style="margin-top:10px"><button class="go in" data-mprev="1">'+(MSG.showPrev?'הסתרת תצוגה מקדימה':'תצוגה מקדימה')+'</button></div>';
+  if(MSG.showPrev){
+    var sampleName=(cur&&U[cur]&&U[cur].first)||"נועה";
+    var prevHtml=msgApplyVars(MSG.html||'<span class="meta">(תוכן ריק)</span>',sampleName);
+    if(MSG.ch.email){
+      s+='<div class="prev-mail"><div class="prev-mail-hd"><b>תצוגת מייל</b> · נושא: '+esc(msgApplyVars(MSG.subj||"(ללא נושא)",sampleName))+'</div><div class="prev-mail-bd">'+prevHtml+'</div></div>';
+    }
+    if(MSG.ch.wa){
+      s+='<div class="prev-wa"><b>תצוגת WhatsApp:</b>\n'+esc(msgApplyVars(msgPlainText(MSG.html)||"(תוכן ריק)",sampleName))+'</div>';
+    }
+  }
+  s+='</div>';
+
+  // 4. Send Test Email & Future Bulk Send
+  s+='<div class="box"><b>4. שליחה</b>'
+    +'<label class="f" style="margin-top:8px"><span>כתובת מייל לשליחת מייל ניסיון</span><input class="in" id="msg_test_em" type="email" placeholder="name@example.com" value="'+esc(MSG.testEmail)+'"></label>'
+    +(MSG.err?'<div class="low" style="margin-bottom:8px">'+MSG.err+'</div>':'')
+    +(MSG.ok?'<div class="note" style="margin-bottom:8px">'+MSG.ok+'</div>':'')
+    +'<div class="row" style="margin-top:6px"><button class="go" data-msendtest="1">שליחת מייל ניסיון</button></div>'
+    +'<div class="row" style="margin-top:8px"><button class="go in" disabled title="יופעל לאחר חיבור ספק מייל / WhatsApp">שליחה לנמענים ('+sel.length+') — בקרוב</button></div>'
+    +'<div class="meta" style="margin-top:6px">כרגע פעילה שליחת מייל ניסיון בלבד לתיבה שנבחרה. בהמשך נחבר את שרת המייל ו-WhatsApp Cloud API לשליחה המונית.</div></div>';
+
+  if(MSG.log.length){
+    s+='<h2>היסטוריית מיילי ניסיון</h2>';
+    MSG.log.slice(0,5).forEach(function(x){
+      var d=new Date(x.at);
+      s+='<div class="cls"><div class="info"><b>'+esc(x.subj||"(ללא נושא)")+'</b><span class="meta">נשלח ל-'+esc(x.to)+' · '+fd(d)+' '+("0"+d.getHours()).slice(-2)+':'+("0"+d.getMinutes()).slice(-2)+' · נמענים בסינון: '+x.cnt+'</span></div></div>';
+    });
+  }
+  return s;
+}
+function msgExecFmt(cmd){
+  var ed=$("msg_ed");if(!ed)return;
+  ed.focus();
+  if(cmd==="bold")document.execCommand("bold");
+  else if(cmd==="italic")document.execCommand("italic");
+  else if(cmd==="underline")document.execCommand("underline");
+  else if(cmd==="h3")document.execCommand("formatBlock",false,"H3");
+  else if(cmd==="list")document.execCommand("insertUnorderedList");
+  else if(cmd==="right")document.execCommand("justifyRight");
+  else if(cmd==="center")document.execCommand("justifyCenter");
+  else if(cmd==="clear")document.execCommand("removeFormat");
+  else if(cmd==="var")document.execCommand("insertText",false,"{שם_פרטי}");
+  else if(cmd==="link"){var u=prompt("הזן/י כתובת קישור (https://...):");if(u)document.execCommand("createLink",false,u)}
+  else if(cmd==="imgurl"){var iu=prompt("הזן/י כתובת תמונה (URL):");if(iu)document.execCommand("insertHTML",false,'<img src="'+esc(iu)+'" alt="תמונה" style="max-width:100%;border-radius:10px;margin:8px 0">')}
+  else if(cmd==="imgfile"){var fi=$("msg_imgfile");if(fi)fi.click();return}
+  else if(cmd==="banner"){
+    var bHtml='<div style="background:linear-gradient(135deg,#007872,#0b8f88);color:#fff;padding:16px;border-radius:12px;text-align:center;margin:8px 0"><div style="font-size:20px;font-weight:800">💃 דאנס הרצליה 🕺</div><div style="font-size:14px;opacity:.9">סטודיו לריקודי זוגות</div></div><p></p>';
+    document.execCommand("insertHTML",false,bHtml);
+  }
+  MSG.html=ed.innerHTML;
+}
+function msgHandleImgFile(file){
+  if(!file)return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    var img=new Image();
+    img.onload=function(){
+      var maxW=600,w=img.width,h=img.height;
+      if(w>maxW){h=Math.round(h*maxW/w);w=maxW}
+      var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      var dataUrl=cv.toDataURL("image/jpeg",0.82);
+      var ed=$("msg_ed");
+      if(ed){ed.focus();document.execCommand("insertHTML",false,'<img src="'+dataUrl+'" alt="תמונה" style="max-width:100%;border-radius:10px;margin:8px 0">');MSG.html=ed.innerHTML}
+      toast("התמונה נוספה להודעה");
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+async function msgSendTest(){
+  var ed=$("msg_ed");if(ed)MSG.html=ed.innerHTML;
+  var to=(MSG.testEmail||"").trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){MSG.err="יש להזין כתובת מייל תקינה לשליחת ניסיון";MSG.ok="";return render()}
+  if(!(MSG.subj||"").trim()){MSG.err="יש להזין נושא למייל";MSG.ok="";return render()}
+  if(!msgPlainText(MSG.html)&&MSG.html.indexOf("<img")===-1){MSG.err="יש להזין תוכן להודעה";MSG.ok="";return render()}
+  MSG.err="";MSG.ok="";
+  var sampleName=(cur&&U[cur]&&U[cur].first)||"רקדן/ית";
+  var subjOut=msgApplyVars(MSG.subj.trim(),sampleName);
+  var htmlOut=msgApplyVars(MSG.html,sampleName);
+  var textOut=msgApplyVars(msgPlainText(MSG.html),sampleName);
+  var selCnt=msgSelected(msgFiltered()).length;
+  var sentViaServer=false;
+  if(sbClient&&sbClient.functions){
+    try{
+      var fnRes=await sbClient.functions.invoke("send-test-email",{body:{to:to,subject:subjOut,html:htmlOut,text:textOut}});
+      if(!fnRes.error)sentViaServer=true;
+    }catch(e){}
+  }
+  MSG.log.unshift({to:to,subj:subjOut,at:Date.now(),cnt:selCnt});
+  msgSaveLog();
+  if(sentViaServer){
+    MSG.ok="מייל הניסיון נשלח בהצלחה אל "+to;
+    render();toast("מייל הניסיון נשלח");
+  }else{
+    try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([htmlOut],{type:"text/html"}),"text/plain":new Blob([textOut],{type:"text/plain"})})])}}catch(e){}
+    window.location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subjOut)+"&body="+encodeURIComponent(textOut);
+    MSG.ok="מייל הניסיון הוכן ונפתח בתוכנת המייל שלך אל "+to+" (הגרסה המעוצבת כולל תמונות הועתקה ללוח — אפשר להדביק ישירות בגוף המייל).";
+    MSG.showPrev=true;
+    render();toast("מייל הניסיון נפתח לשליחה");
+  }
+}
+
 var CV={mode:"week",d:"",t:"rina"},HM=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 function inCycle(d){return CYS.some(function(c){return d>=c[0]&&d<=c[1]})}
 function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
@@ -1382,6 +1646,7 @@ function render0(){
   if(tab==="inst"&&itab==="cal"){$("main").innerHTML=calHtml();return}
   if(tab==="inst"&&itab==="st"){$("main").innerHTML=statsHtml();return}
   if(tab==="inst"&&itab==="stu"){$("main").innerHTML=stuHtml();return}
+  if(tab==="inst"&&itab==="msg"){$("main").innerHTML=msgHtml();return}
   if(tab==="inst"&&itab==="admin"&&isAdmin()){$("main").innerHTML=adminHtml();return}
   if(tab==="inst"&&itab==="set"&&isAdmin()){$("main").innerHTML=settingsHtml();return}
   if(tab==="sched"){
@@ -1474,6 +1739,18 @@ document.addEventListener("click",function(e){
   else if(D.estu){loadEF(D.estu,"staff");render();window.scrollTo({top:0,behavior:"smooth"})}
   else if(D.eclose){EP="";EC="";render()}
   else if(D.it){itab=D.it;render()}
+  else if(D.mch){MSG.ch[D.mch]=!MSG.ch[D.mch];if(!MSG.ch.email&&!MSG.ch.wa)MSG.ch[D.mch]=true;render()}
+  else if(D.mreset){msgResetFilters()}
+  else if(D.mfs){msgToggleArr(MSG.f.styles,D.mfs);render()}
+  else if(D.mfl){msgToggleArr(MSG.f.levels,+D.mfl);render()}
+  else if(D.mfc){msgToggleArr(MSG.f.courses,D.mfc);render()}
+  else if(D.mfr){msgToggleArr(MSG.f.roles,D.mfr);render()}
+  else if(D.mshowrec){MSG.showRec=!MSG.showRec;render()}
+  else if(D.mselall){msgFiltered().forEach(function(p){delete MSG.excl[p]});render()}
+  else if(D.mselnone){msgFiltered().forEach(function(p){MSG.excl[p]=1});render()}
+  else if(D.mfmt){msgExecFmt(D.mfmt)}
+  else if(D.mprev){var ed0=$("msg_ed");if(ed0)MSG.html=ed0.innerHTML;MSG.showPrev=!MSG.showPrev;render()}
+  else if(D.msendtest){msgSendTest()}
   else if(D.mrole){toggleMemberRole(D.mrole)}
   else if(D.stab){SET_TAB=D.stab;STF=null;HLF=null;render()}
   else if(D.stnew){STF={id:null,name:"",emoji:"💃",color:"#007872",requiresBalance:true,active:true,err:""};render()}
@@ -1561,10 +1838,16 @@ document.addEventListener("change",function(e){
   else if(t.id==="ct"){CV.t=t.value;render()}
   else if(t.id==="who"){me=t.value;CV.t=me;render()}
   else if(t.id==="sel"){inst=t.value;render()}
+  else if(t.id==="mf_exp"){MSG.f.exp=t.value;render()}
+  else if(t.id==="mf_how"){MSG.f.how=t.value;render()}
+  else if(t.id==="mf_age"){MSG.f.age=t.value;render()}
+  else if(t.id==="mf_enr"){MSG.f.enrolled=t.value;render()}
+  else if(t.id==="msg_imgfile"){msgHandleImgFile(t.files&&t.files[0]);t.value=""}
+  else if(D.mrec!==undefined){if(t.checked)delete MSG.excl[D.mrec];else MSG.excl[D.mrec]=1;render()}
   else if(D.vl!==undefined||D.vf!==undefined){var k=D.vl||D.vf;prof[k]=prof[k]||{};if(D.vl)prof[k].vl=t.checked;else prof[k].vf=t.checked;save();syncStyleRole(k)}
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
-document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="set_q"){SETQ=e.target.value;render();var el=$("set_q");if(el){el.focus();el.setSelectionRange(SETQ.length,SETQ.length)}}if(id==="stu_q"){STUQ=e.target.value;render();var el2=$("stu_q");if(el2){el2.focus();el2.setSelectionRange(STUQ.length,STUQ.length)}}if(id==="cf_cap"&&CF)CF.cap=e.target.value;if(id==="stf_name"&&STF)STF.name=e.target.value;if(id==="stf_emoji"&&STF)STF.emoji=e.target.value;if(id==="stf_color"&&STF)STF.color=e.target.value;if(id==="hlf_name"&&HLF)HLF.name=e.target.value;if(id==="hlf_cap"&&HLF)HLF.capacity=e.target.value;if(id==="lv_newnum")LV_NEW.num=e.target.value;if(id==="lv_newlbl")LV_NEW.label=e.target.value;if(id==="avp_lbl")AV_NEW.label=e.target.value;if(id.indexOf("lv_lbl_")===0){var li=+id.slice(7);if(LEVELS_LIST[li])LEVELS_LIST[li].label=e.target.value}if(id==="cdel_d"&&CDEL)CDEL.d=e.target.value;if(id.indexOf("cr_")===0)CR[id.slice(3)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
+document.addEventListener("input",function(e){var id=e.target.id||"",m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=e.target.value;if(id==="set_q"){SETQ=e.target.value;render();var el=$("set_q");if(el){el.focus();el.setSelectionRange(SETQ.length,SETQ.length)}}if(id==="stu_q"){STUQ=e.target.value;render();var el2=$("stu_q");if(el2){el2.focus();el2.setSelectionRange(STUQ.length,STUQ.length)}}if(id==="mf_q"){MSG.f.q=e.target.value;render();var el3=$("mf_q");if(el3){el3.focus();el3.setSelectionRange(MSG.f.q.length,MSG.f.q.length)}}if(id==="msg_subj")MSG.subj=e.target.value;if(id==="msg_test_em")MSG.testEmail=e.target.value;if(id==="msg_ed")MSG.html=e.target.innerHTML;if(id==="cf_cap"&&CF)CF.cap=e.target.value;if(id==="stf_name"&&STF)STF.name=e.target.value;if(id==="stf_emoji"&&STF)STF.emoji=e.target.value;if(id==="stf_color"&&STF)STF.color=e.target.value;if(id==="hlf_name"&&HLF)HLF.name=e.target.value;if(id==="hlf_cap"&&HLF)HLF.capacity=e.target.value;if(id==="lv_newnum")LV_NEW.num=e.target.value;if(id==="lv_newlbl")LV_NEW.label=e.target.value;if(id==="avp_lbl")AV_NEW.label=e.target.value;if(id.indexOf("lv_lbl_")===0){var li=+id.slice(7);if(LEVELS_LIST[li])LEVELS_LIST[li].label=e.target.value}if(id==="cdel_d"&&CDEL)CDEL.d=e.target.value;if(id.indexOf("cr_")===0)CR[id.slice(3)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=e.target.value;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,e.target.value)});
 
 async function syncStyleRole(k){
   if(!sbClient||!myMember||!styleIdMap[k])return;
