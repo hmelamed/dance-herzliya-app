@@ -1441,8 +1441,7 @@ function finExportCsv(){
     if(mu)Object.keys(U).forEach(function(k){if(U[k]===mu)ph=k});
     rows.push([p.paidAt||"",p.due||"",mu?(mu.first+" "+mu.last).trim():"כללי",ph,mu?(mu.email||""):"",FIN_CAT[p.cat]||p.cat,p.desc,p.amount,FIN_ST[finEffStatus(p)]||p.status,FIN_MTH[p.method]||p.method||"",p.inv||"",p.note||""].map(qcsv).join(","));
   });
-  var blob=new Blob(["﻿"+rows.join("
-")],{type:"text/csv;charset=utf-8;"});
+  var blob=new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8;"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
   a.download="dance-herzliya-finance-"+iso(today0()).slice(0,7)+".csv";
