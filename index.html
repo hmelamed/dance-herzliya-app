@@ -803,7 +803,7 @@ async function czAdd(){
   }
   CL.push({id:newId,from:CZ.from,to:to,r:CZ.r||"חג"});CL.sort(function(a,b){return pd(a.from)-pd(b.from)});
   CZ.from="";CZ.to="";CZ.err="";saveCfg();render();toast("הסגירה נשמרה במסד הנתונים")}
-async function czDel(i){if(!isAdmin())return;var z=CL[i];if(sbClient&&z&&z.id){var dRes=await sbClient.from("closures").delete().eq("id",z.id);if(dRes.error){toast("שגיאה במחיקה: "+dRes.error.message);return}}CL.splice(i,1);saveCfg();render();toast("הסגירה נמחקה")}
+async function czDel(i){if(!isAdmin())return;var z=CL[i];if(!z)return;if(!confirm("למחוק את הסגירה "+fd(pd(z.from))+(z.to!==z.from?"–"+fd(pd(z.to)):"")+" ("+(z.r||"")+")?"))return;if(sbClient&&z&&z.id){var dRes=await sbClient.from("closures").delete().eq("id",z.id);if(dRes.error){toast("שגיאה במחיקה: "+dRes.error.message);return}}CL.splice(i,1);saveCfg();render();toast("הסגירה נמחקה")}
 async function xAdd(){
   if(!isAdmin())return;var c=cl(XF.cid);
   if(!XF.d){XF.err="יש לבחור תאריך";return render()}
@@ -820,7 +820,7 @@ async function xAdd(){
     sid=res.data;
   }
   XC.push({dbId:sid,cid:c.id,d:XF.d,r:XF.r});XC.sort(function(a,b){return pd(a.d)-pd(b.d)});XF.d="";render();toast("השיעור בוטל ונשמר")}
-async function xDel(i){if(!isAdmin())return;var x=XC[i];if(sbClient&&x&&x.dbId){var r=await sbClient.rpc("admin_restore_session",{p_session_id:x.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}XC.splice(i,1);render();toast("הביטול הוסר")}
+async function xDel(i){if(!isAdmin())return;var x=XC[i];if(!x)return;var ccX=cl(x.cid);if(!confirm("להסיר את ביטול השיעור "+(ccX?title(ccX):"")+" בתאריך "+fd(pd(x.d))+" ולהחזיר אותו ללוח?"))return;if(sbClient&&x&&x.dbId){var r=await sbClient.rpc("admin_restore_session",{p_session_id:x.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}XC.splice(i,1);render();toast("הביטול הוסר")}
 function mconf(m){
   if(!m.d)return "יש לבחור תאריך";var d=pd(m.d);
   if(isClosed(d))return "התאריך הזה סגור (חג או חופשה)";
@@ -839,7 +839,7 @@ async function mAdd(){
     sid=res.data;
   }
   MK.push({dbId:sid,cid:MF.cid,d:MF.d,h:MF.h,hall:MF.hall,t:MF.t});MK.sort(function(a,b){return pd(a.d)-pd(b.d)});MF.d="";MF.err="";render();toast("שיעור ההשלמה נקבע ונשמר")}
-async function mDel(i){if(!isAdmin())return;var m=MK[i];if(sbClient&&m&&m.dbId){var r=await sbClient.rpc("admin_delete_makeup",{p_session_id:m.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}MK.splice(i,1);render();toast("שיעור ההשלמה נמחק")}
+async function mDel(i){if(!isAdmin())return;var m=MK[i];if(!m)return;var ccM=cl(m.cid);if(!confirm("למחוק את שיעור ההשלמה "+(ccM?title(ccM):"")+" בתאריך "+fd(pd(m.d))+" בשעה "+m.h+":00?"))return;if(sbClient&&m&&m.dbId){var r=await sbClient.rpc("admin_delete_makeup",{p_session_id:m.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}MK.splice(i,1);render();toast("שיעור ההשלמה נמחק")}
 function mFill(v){var a=v.split("|");MF.cid=a[0];MF.t=tids(cl(a[0]))[0];MF.h=cl(a[0]).h;MF.d="";MF.err="";render();toast("בחר/י תאריך ושעה לשיעור ההשלמה")}
 function changesNote(){
   var t0=new Date(new Date().setHours(0,0,0,0)),h="";
@@ -1385,6 +1385,7 @@ async function adjSave(){
 }
 async function adjDelete(id){
   if(!isAdmin()||!sbClient)return;
+  if(!confirm("להסיר את התאמת המחזור הזו?"))return;
   toast("מסיר התאמה...");
   var r=await sbClient.rpc("admin_delete_cycle_adjustment",{p_id:+id});
   if(r.error){toast("שגיאה: "+r.error.message);return}
@@ -1851,6 +1852,7 @@ async function finDelete(id){
   if(!isAdmin())return;
   var idx=-1;for(var i=0;i<PAYS.length;i++){if(String(PAYS[i].id)===String(id)){idx=i;break}}
   if(idx<0)return;
+  if(!confirm("למחוק את רשומת החיוב/תשלום \""+PAYS[idx].desc+"\" על סך "+PAYS[idx].amount+" ₪?"))return;
   if(sbClient){
     var r=await sbClient.from("payments").delete().eq("id",PAYS[idx].id);
     if(r.error){toast("שגיאה במחיקה: "+r.error.message);return}
@@ -2471,7 +2473,7 @@ async function evSave(){
   o.dbId=dbId;o.title=f.title.trim();o.date=f.date;o.h=+f.h;o.e=+f.e;o.venue=f.venue;o.place=(f.place||"").trim();o.teachers=f.teachers.slice();o.guests=(f.guests||"").trim();o.rem=f.rem.slice().sort(function(a,b){return b-a});
   o.tiers=f.tiers.map(function(t){return{from:t.from,to:t.to,price:+t.price}});f.id=o.id;f.err="";render();toast(changed?"האירוע נשמר ועודכן":"האירוע נשמר במסד הנתונים")}
 async function evInvite(id){var v=EVS.filter(function(x){return x.id===id})[0];if(!isAdmin()||!v)return;if(sbClient&&v.dbId){var r=await sbClient.rpc("send_event_invitation",{p_event:v.dbId});if(r.error){toast("שגיאה: "+r.error.message);return}}var n=Object.keys(U).length;v.invited=Date.now();render();toast(n?"ההזמנה פורסמה ונשלחה ל-"+n+" תלמידים":"ההזמנה פורסמה")}
-async function evDel(id){if(!isAdmin())return;var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;if(Object.keys(v.regs||{}).length){EVF.err="אי אפשר למחוק אירוע שיש בו נרשמים";return render()}if(sbClient&&v.dbId){var r=await sbClient.from("events").delete().eq("id",v.dbId);if(r.error){EVF.err="שגיאה במחיקה: "+r.error.message;return render()}}EVS.splice(EVS.indexOf(v),1);EVF=null;render();toast("האירוע נמחק")}
+async function evDel(id){if(!isAdmin())return;var v=EVS.filter(function(x){return x.id===id})[0];if(!v)return;if(Object.keys(v.regs||{}).length){EVF.err="אי אפשר למחוק אירוע שיש בו נרשמים";return render()}if(!confirm("למחוק לצמיתות את האירוע \""+v.title+"\" בתאריך "+fd(pd(v.date))+"?"))return;if(sbClient&&v.dbId){var r=await sbClient.from("events").delete().eq("id",v.dbId);if(r.error){EVF.err="שגיאה במחיקה: "+r.error.message;return render()}}EVS.splice(EVS.indexOf(v),1);EVF=null;render();toast("האירוע נמחק")}
 function evAuto(){
   if(!EVF||!EVF.date){EVF.err="יש לבחור תאריך אירוע לפני יצירת מדרגות";return render()}
   var b=+EVF.base;if(!(b>0)){EVF.err="יש להזין מחיר בסיס";return render()}
@@ -2649,7 +2651,8 @@ function stDemo(){
     var np=pk([1,1,2,4]);PL.push({date:k,day:d.getDay(),h:h,hall:"small",t:t,names:["משתתף דוגמה"],type:np<=2?"פרטי":"חצי פרטי",total:np<=2?350:360,demo:true})}
   save();saveCfg();render();toast("נטענו נתוני דוגמה")}
 function stClear(){
-  if(me!=="rina")return;var gone={};
+  if(me!=="rina")return;
+  var gone={};
   Object.keys(U).forEach(function(k){if(U[k].demo){gone[k]=1;delete U[k]}});
   EVS.forEach(function(v){Object.keys(v.regs||{}).forEach(function(k){if(gone[k])delete v.regs[k]})});
   PL=PL.filter(function(x){return !x.demo});save();saveCfg();render();toast("נתוני הדוגמה נמחקו")}
@@ -3094,6 +3097,7 @@ async function doEnroll(c){
 }
 async function doUnenroll(cid){
   var r=reg[cid],c=cl(cid);
+  if(!confirm("לבטל את ההרשמה ל"+(c?title(c):"קורס זה")+"?\nביטול ההרשמה תקף מהמחזור הבא."))return;
   if(sbClient&&myMember&&r&&r.enrId){
     var del=await sbClient.from("enrollments").delete().eq("id",r.enrId);
     if(del.error){toast("שגיאה בביטול: "+del.error.message);return}
@@ -3105,6 +3109,8 @@ async function doUnenroll(cid){
 
 async function cancelPriv(idx){
   var x=PL[idx];
+  if(!x)return;
+  if(!confirm("לבטל את השיעור הפרטי ("+x.type+" ב-"+fd(pd(x.date))+" בשעה "+x.h+":00 עם "+(x.names||[]).join(", ")+")?\n\nפעולה זו תבטל את השיעור במערכת ותשלח מייל ביטול למדריך ולמשתתפים."))return;
   if(sbClient&&x&&x.dbId){
     var res=await sbClient.rpc("cancel_private_lesson_v2",{p_lesson_id:x.dbId});
     if(res.error){toast("שגיאה בביטול: "+res.error.message);return}
