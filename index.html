@@ -2678,7 +2678,7 @@ function instRosterHtml(c){
     var dt=new Date(ns.startsAt);
     nsTxt=" · מפגש קרוב: יום "+DAYS[dt.getDay()]+" "+fd(dt)+" ב-"+dt.getHours()+":00";
   }
-  var s='<h2 style="margin-top:16px">רשימת תלמידים בשיעור ('+all.length+')</h2>';
+  var s='<div class="row" style="align-items:center;margin:16px 0 8px"><h2 style="flex:1;margin:0">רשימת תלמידים בשיעור ('+all.length+')</h2><button class="go in" style="font-size:13px;padding:6px 12px" data-rsvptest="'+c.id+'">📧 שלח מייל בדיקה לאישור הגעה</button></div>';
   if(nsTxt)s+='<div class="meta" style="margin:-6px 0 8px">'+HN[c.hall||"large"]+nsTxt+'</div>';
   if(!all.length)return s+'<div class="empty" style="padding:18px 10px">עדיין אין תלמידים רשומים לשיעור זה.</div>';
   s+='<div class="mchips">'
@@ -2885,6 +2885,7 @@ document.addEventListener("click",function(e){
   else if(D.eclose){EP="";EC="";render()}
   else if(D.it){itab=D.it;render()}
   else if(D.iflt){INST_FLT=D.iflt;render()}
+  else if(D.rsvptest){sendRsvpTestEmail(D.rsvptest)}
   else if(D.iestu){itab="stu";ADJF=null;LVF=null;loadEF(D.iestu,"staff");render();var sd2=$("stu_detail");if(sd2)sd2.scrollIntoView({behavior:"smooth",block:"nearest"})}
   else if(D.fingen){finGenerateCycle()}
   else if(D.finnew){FIN.form=finFormBlank();render()}
@@ -3164,7 +3165,89 @@ async function sbLoadEventsAndSessions(){
   }catch(e){console.error("sbLoadEventsAndSessions error:",e)}
 }
 
-sbLoad(function(){sbLoadEventsAndSessions().then(function(){render()})});
+// ===== RSVP via Email (Personal Token -> App -> Supabase rsvp_by_token) =====
+async function sendRsvpTestEmail(cid){
+  var c=cl(cid);if(!c){toast("לא נמצא שיעור");return}
+  var to=(cur&&U[cur]&&U[cur].email)?U[cur].email:prompt("לאיזו כתובת מייל לשלוח את הודעת הבדיקה לאישור הגעה?");
+  if(!to||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())){toast("כתובת מייל לא תקינה");return}
+  var baseUrl=window.location.origin+window.location.pathname;
+  var token="";
+  if(sbClient&&myMember&&c.dbId){
+    var tr=await sbClient.rpc("create_rsvp_token",{p_member_id:myMember.id,p_course_id:c.dbId});
+    if(tr.error){toast("שגיאה ביצירת טוקן: "+tr.error.message);return}
+    token=tr.data||"";
+  }
+  var yesUrl=token?(baseUrl+"?rsvp=yes&t="+encodeURIComponent(token)):(baseUrl+"?rsvp=yes&cid="+encodeURIComponent(c.id));
+  var noUrl=token?(baseUrl+"?rsvp=no&t="+encodeURIComponent(token)):(baseUrl+"?rsvp=no&cid="+encodeURIComponent(c.id));
+  var fn=(cur&&U[cur]&&U[cur].first)||"רקדן/ית";
+  var subj="אישור הגעה לשיעור: "+title(c)+" · דאנס הרצליה";
+  var bodyHtml='<div dir="rtl" style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:1px solid #d8e6e4;border-radius:14px;background:#f9fcfb;color:#16302e">'
+    +'<div style="background:#007872;color:#fff;padding:14px;border-radius:10px;text-align:center;margin-bottom:16px">'
+    +'<div style="font-size:20px;font-weight:bold">💃 דאנס הרצליה</div>'
+    +'<div style="font-size:13px;opacity:.9">תזכורת ואישור הגעה לשיעור</div></div>'
+    +'<p style="font-size:16px">היי <b>'+esc(fn)+'</b>,</p>'
+    +'<p style="font-size:15px">נשמח לדעת האם תגיע/י לשיעור:<br>'
+    +'<b>'+esc(title(c))+'</b><br>'
+    +'יום '+DAYS[c.day]+' בשעה '+c.h+':00 · '+esc(HN[c.hall||"large"])+'</p>'
+    +'<div style="text-align:center;margin:22px 0">'
+    +'<a href="'+yesUrl+'" style="display:inline-block;background:#0f6b3d;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;margin:4px 6px">✓ כן, אני מגיע/ה</a>'
+    +'<a href="'+noUrl+'" style="display:inline-block;background:#a8331a;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;margin:4px 6px">✕ לא אוכל להגיע</a>'
+    +'</div>'
+    +'<p style="font-size:12px;color:#587270;text-align:center;margin-top:18px">לחיצה על אחד הכפתורים תפתח את האפליקציה ותעדכן את הסטטוס שלך אוטומטית (ללא צורך בהתחברות).</p>'
+    +'</div>';
+  var bodyText="היי "+fn+",\nאישור הגעה לשיעור "+title(c)+" (יום "+DAYS[c.day]+" "+c.h+":00).\n\nמגיע/ה: "+yesUrl+"\nלא מגיע/ה: "+noUrl;
+  toast("שולח מייל בדיקה לאישור הגעה...");
+  try{
+    await fetch(MAIL_WEBHOOK_URL,{
+      method:"POST",
+      mode:"no-cors",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({to:to.trim(),subject:subj,html:bodyHtml,text:bodyText})
+    });
+    toast("מייל בדיקה לאישור הגעה נשלח אל "+to.trim());
+  }catch(e){
+    toast("שגיאה בשליחת המייל: "+(e.message||e));
+  }
+}
+
+async function handleRsvpFromUrl(){
+  var sp=new URLSearchParams(window.location.search);
+  var rsvp=sp.get("rsvp"),tok=sp.get("t"),cid=sp.get("cid");
+  if(!rsvp||(rsvp!=="yes"&&rsvp!=="no"))return;
+  if(tok&&sbClient){
+    var res=await sbClient.rpc("rsvp_by_token",{p_token:tok,p_conf:rsvp});
+    try{window.history.replaceState({},document.title,window.location.pathname)}catch(e){}
+    if(res.error||!res.data||!res.data.ok){
+      toast((res.data&&res.data.error)||"שגיאה בעדכון אישור ההגעה");
+      return;
+    }
+    var cidFromDb="c"+res.data.course_id,cObj=cl(cidFromDb);
+    if(reg[cidFromDb])reg[cidFromDb].conf=(rsvp==="yes"?"y":"n");
+    if(cur)tab="mine";
+    render();
+    toast(rsvp==="yes"?("תודה "+esc(res.data.first_name||"")+"! אישרת הגעה"+(cObj?" ל-"+title(cObj):"")):("עודכן שלא תגיע/י"+(cObj?" ל-"+title(cObj):"")));
+    return;
+  }
+  if(!cid)return;
+  var c=cl(cid);
+  if(!c){toast("השיעור המבוקש לא נמצא");return}
+  if(!cur){
+    goAuth("login","כדי להשלים את אישור ההגעה ל-"+title(c)+" יש להתחבר לחשבון שלך");
+    return;
+  }
+  if(reg[cid]){
+    if(sbClient&&myMember&&c.dbId){
+      var r=await sbClient.rpc("set_my_attendance",{p_course_id:c.dbId,p_conf:rsvp});
+      if(r.error){toast("שגיאה בעדכון אישור ההגעה: "+r.error.message);return}
+    }
+    reg[cid].conf=(rsvp==="yes"?"y":"n");
+  }
+  try{window.history.replaceState({},document.title,window.location.pathname)}catch(e){}
+  tab="mine";render();
+  toast(rsvp==="yes"?("תודה! אישרת הגעה ל-"+title(c)):("עודכן שלא תגיע/י ל-"+title(c)));
+}
+
+sbLoad(function(){sbLoadEventsAndSessions().then(function(){render();handleRsvpFromUrl()})});
 </script>
 </body>
 </html>
