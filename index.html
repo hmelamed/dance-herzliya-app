@@ -278,8 +278,10 @@ async function addPriv(){
     dbId=res.data;
     if(isAdmin()&&pf.billing==="studio"){await sbLoadStaff()}
   }
-  pf.err="";PL.push({dbId:dbId,date:pf.date,day:pf.day,h:pf.h,hall:pf.hall,t:me,names:names,mids:pf.mids.slice(),billing:pf.billing,style:pf.style||"",type:info.t,total:info.total});
+  pf.err="";var newLesson={dbId:dbId,date:pf.date,day:pf.day,h:pf.h,hall:pf.hall,t:me,names:names,mids:pf.mids.slice(),billing:pf.billing,style:pf.style||"",type:info.t,total:info.total};
+  PL.push(newLesson);
   pf.mids=[];pf.style="";pf.q="";render();toast(pf.billing==="studio"?"השיעור נקבע ונוצר חיוב אוטומטי בסטודיו":"השיעור נקבע (תשלום ישיר למדריך)");
+  sendPrivateLessonEmail("booked",newLesson);
 }
 function privHtml(){
   var cnt=pf.mids.length,info=pinfo(cnt||1);
@@ -3107,7 +3109,8 @@ async function cancelPriv(idx){
     var res=await sbClient.rpc("cancel_private_lesson_v2",{p_lesson_id:x.dbId});
     if(res.error){toast("שגיאה בביטול: "+res.error.message);return}
   }
-  PL.splice(idx,1);render();toast("השיעור בוטל");
+  var removedLesson=PL.splice(idx,1)[0];render();toast("השיעור בוטל");
+  sendPrivateLessonEmail("cancel",removedLesson);
 }
 async function syncAvail(wd){
   if(!sbClient||!staffById[me])return;
@@ -3175,6 +3178,75 @@ async function sbLoadEventsAndSessions(){
       });
     }
   }catch(e){console.error("sbLoadEventsAndSessions error:",e)}
+}
+
+
+function buildPrivateLessonEmailHtml(action, x){
+  var isCancel=(action==="cancel");
+  var hdrBg=isCancel?"#a8331a":"#007872";
+  var hdrTitle=isCancel?"ביטול שיעור פרטי":"אישור קביעת שיעור פרטי";
+  var dtObj=pd(x.date);
+  var dateStr="יום "+DAYS[dtObj.getDay()]+" "+fd(dtObj)+"."+dtObj.getFullYear();
+  var billingTxt=x.billing==="studio"?"חיוב דרך הסטודיו":"תשלום ישיר למדריך";
+  var gUrl=calGoogleUrl(calPrivPayload(x));
+  var calBlock=isCancel?"":('<div style="text-align:center;margin:18px 0">'
+    +'<a href="'+gUrl+'" style="display:inline-block;background:#007872;color:#fff;text-decoration:none;padding:11px 20px;border-radius:999px;font-weight:bold">📅 הוספה ל-Google Calendar</a>'
+    +'</div>');
+  return '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:20px;border:1px solid #d8e6e4;border-radius:14px;background:#f9fcfb;color:#16302e">'
+    +'<div style="background:'+hdrBg+';color:#fff;padding:14px;border-radius:10px;text-align:center;margin-bottom:16px">'
+    +'<div style="font-size:20px;font-weight:bold">💃 דאנס הרצליה</div>'
+    +'<div style="font-size:13px;opacity:.92">'+hdrTitle+'</div></div>'
+    +'<p style="font-size:15px">שלום,</p>'
+    +'<p style="font-size:15px">'+(isCancel?'השיעור הפרטי הבא <b>בוטל</b>:':'נקבע שיעור פרטי חדש:')+'</p>'
+    +'<div style="background:#ffffff;border:1px solid #d8e6e4;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.7">'
+    +'<div><b>סוג שיעור:</b> '+esc(x.type)+(x.style?' · '+esc(x.style):'')+'</div>'
+    +'<div><b>מועד:</b> '+esc(dateStr)+' בשעה '+x.h+':00</div>'
+    +'<div><b>אולם:</b> '+esc(HN[x.hall||"small"])+'</div>'
+    +'<div><b>מדריך/ה:</b> '+esc(whoName(x.t))+'</div>'
+    +'<div><b>משתתפים:</b> '+esc((x.names||[]).join(", "))+'</div>'
+    +'<div><b>תשלום וחיוב:</b> '+esc(billingTxt)+' · '+x.total+' ₪</div>'
+    +'</div>'
+    +calBlock
+    +'<p style="font-size:12px;color:#587270;text-align:center;margin-top:16px">לשאלות או שינויים ניתן לפנות לצוות דאנס הרצליה.</p>'
+    +'</div>';
+}
+async function sendPrivateLessonEmail(action, x){
+  if(!x||!MAIL_WEBHOOK_URL)return;
+  var recipients=[],seen={};
+  function addRec(email,name,role){
+    var em=String(email||"").trim().toLowerCase();
+    if(!em||seen[em])return;
+    seen[em]=1;
+    recipients.push({email:em,name:(name||"").trim(),role:role});
+  }
+  var stRec=staffById[x.t];
+  if(stRec&&stRec.email)addRec(stRec.email,stRec.first_name||whoName(x.t),"teacher");
+  (x.mids||[]).forEach(function(mid){
+    var u=memberById(mid);
+    if(u&&u.email)addRec(u.email,((u.first||"")+" "+(u.last||"")).trim(),"participant");
+  });
+  if(!recipients.length)return;
+  var dtObj=pd(x.date);
+  var dateStr="יום "+DAYS[dtObj.getDay()]+" "+fd(dtObj);
+  var isCancel=(action==="cancel");
+  var subj=(isCancel?"ביטול שיעור פרטי: ":"אישור שיעור פרטי: ")+x.type+(x.style?" ("+x.style+")":"")+" · "+dateStr+" "+x.h+":00 · דאנס הרצליה";
+  var bodyHtml=buildPrivateLessonEmailHtml(action,x);
+  var bodyText=(isCancel?"בוטל שיעור פרטי":"נקבע שיעור פרטי")+" ("+x.type+(x.style?" · "+x.style:"")+") בתאריך "+dateStr+" בשעה "+x.h+":00, "+HN[x.hall||"small"]+", מדריך: "+whoName(x.t)+", משתתפים: "+(x.names||[]).join(", ")+".";
+  var sent=0,failed=0;
+  for(var i=0;i<recipients.length;i++){
+    try{
+      await fetch(MAIL_WEBHOOK_URL,{
+        method:"POST",
+        mode:"no-cors",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:JSON.stringify({to:recipients[i].email,subject:subj,html:bodyHtml,text:bodyText})
+      });
+      sent++;
+    }catch(e){failed++}
+  }
+  if(sent){
+    toast((isCancel?"נשלח מייל ביטול":"נשלח מייל אישור")+" ל-"+sent+" נמענים"+(failed?" ("+failed+" נכשלו)":""));
+  }
 }
 
 // ===== RSVP via Email (Personal Token -> App -> Supabase rsvp_by_token) =====
