@@ -120,6 +120,15 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 .st-y{background:#dff5ea;color:#0f6b3d}
 .st-n{background:#fde8e4;color:#a8331a}
 .st-p{background:var(--soft);color:var(--mute)}
+.st-rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.st-rhead{background:var(--soft);color:var(--ink);font-weight:700;font-size:13.5px;text-align:center;padding:6px 8px;border-radius:10px}
+.st-rcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.st-evspan{grid-column:1 / -1;background:color-mix(in srgb,#b8336a 12%,var(--card));border:1.5px solid #b8336a;border-inline-start:5px solid #b8336a;border-radius:12px;padding:10px 12px}
+.st-card{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--sc,var(--btn));border-radius:10px;padding:8px 9px;font-size:13px;line-height:1.35}
+.st-card.canc{opacity:.55;text-decoration:line-through}
+.st-card .st-t{font-weight:800;color:var(--btn);font-variant-numeric:tabular-nums;margin-inline-end:4px}
+.st-card .st-m{color:var(--mute);font-size:12px;margin-top:2px}
+.st-empty{border:1px dashed var(--line);border-radius:10px;padding:10px 6px;text-align:center;color:var(--mute);font-size:12.5px}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -642,7 +651,7 @@ function levelWarn(c){
   return '<div class="note" style="border:1.5px solid var(--warn)">שיעור הניסיון מומלץ ברמה 1. ב'+c.level+' כדאי לוודא התאמה מול '+tchr(c)+' לפני ההגעה. אפשר להירשם וההרשמה תאושר.</div>'}
 function closeNote(){var t=new Date(),o=CL.filter(function(z){return pd(z.to)>=new Date(t.getFullYear(),t.getMonth(),t.getDate())}).slice(0,3);return o.map(function(z){return '<div class="note">סגור: '+fd(pd(z.from))+(z.to!==z.from?'–'+fd(pd(z.to)):'')+' · '+esc(z.r)+'</div>'}).join("")}
 var itab="cal",CZ={from:"",to:"",r:"חג",err:""};
-function subtabs(){var t=[["cal","שיעורי מדריך"],["inst","ניהול שיעור"],["stu","תלמידים"],["msg","הודעות"],["st","סטטיסטיקות"]];if(isAdmin()){t.push(["fin","חיובים וכספים"]);t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"]);t.push(["set","הגדרות"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
+function subtabs(){var t=[["cal","שיעורי מדריך"],["studio","לו״ז סטודיו"],["inst","ניהול שיעור"],["stu","תלמידים"],["msg","הודעות"],["st","סטטיסטיקות"]];if(isAdmin()){t.push(["fin","חיובים וכספים"]);t.push(["ev","אירועים"]);t.push(["admin","ניהול (מנהלת)"]);t.push(["set","הגדרות"])}return '<div class="chips stabs" style="margin-bottom:12px;flex-wrap:wrap">'+t.map(function(x){return '<button data-it="'+x[0]+'" aria-pressed="'+(itab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'}
 function whoSel(){return ""}
 function evtAt(k,h){for(var i=0;i<EVS.length;i++){var v=EVS[i];if(v.date===k&&h>=v.h&&h<v.e)return v}return null}
 function isCourseActiveOn(c,d){return !c.endsOn||iso(d)<c.endsOn}
@@ -2008,6 +2017,117 @@ function calHtml(){
       if(!ev.length)s+='<div class="empty" style="padding:10px 0">אין שיעורים'+(isClosed(d2)?' (סגור)':'')+'</div>';
       else s+=ev.map(evCard).join("")}}
   return s}
+var STV={mode:"week",d:""};
+function studioRooms(){
+  var ks=activeHallKeys().slice(0,2);
+  if(!ks.length)ks=["large","small"];
+  return ks;
+}
+function studioEventsFor(d){
+  var k=iso(d),g=[],m=[],p=[],e=[];
+  if(inCycle(d)&&!isClosed(d)){
+    C.forEach(function(c){
+      if(c.day===d.getDay()&&isCourseActiveOn(c,d)){
+        g.push({h:c.h,kind:"g",hall:c.hall||"large",c:c,cancelled:isCancelled(c,d)});
+      }
+    });
+  }
+  MK.forEach(function(x){if(x.d===k)m.push({h:x.h,kind:"m",hall:x.hall||"large",c:cl(x.cid),t:x.t})});
+  PL.forEach(function(x){if(x.date===k)p.push({h:x.h,kind:"p",hall:x.hall||"small",x:x})});
+  EVS.forEach(function(v){if(v.date===k)e.push({h:v.h,kind:"v",v:v})});
+  g.sort(function(a,b){return a.h-b.h});
+  m.sort(function(a,b){return a.h-b.h});
+  p.sort(function(a,b){return a.h-b.h});
+  e.sort(function(a,b){return a.h-b.h});
+  return{g:g,m:m,p:p,e:e,all:g.concat(m,p).sort(function(a,b){return a.h-b.h})};
+}
+function studioCard(item){
+  var col,ti,mt;
+  if(item.kind==="g"){col=SC[item.c.k];ti=title(item.c);mt=tchr(item.c)+(item.cancelled?" · בוטל":"")}
+  else if(item.kind==="m"){col="#d99a00";ti="השלמה: "+title(item.c);mt=whoName(item.t)}
+  else{col="#7a4fb5";ti="פרטי: "+item.x.type;mt=whoName(item.x.t)+" · "+item.x.names.join(", ")}
+  return '<div class="st-card'+(item.cancelled?' canc':'')+'" style="--sc:'+col+'"><span class="st-t">'+item.h+':00</span><b>'+esc(ti)+'</b><div class="st-m">'+esc(mt)+'</div></div>';
+}
+function studioRange(a){
+  if(STV.mode==="day")return[a,a];
+  if(STV.mode==="week"){var st=addDays(a,-a.getDay());return[st,addDays(st,6)]}
+  return[new Date(a.getFullYear(),a.getMonth(),1),new Date(a.getFullYear(),a.getMonth()+1,0)];
+}
+function studioNav(n){
+  var a=pd(STV.d);
+  if(STV.mode==="day")a=addDays(a,n);
+  else if(STV.mode==="week")a=addDays(a,7*n);
+  else a=new Date(a.getFullYear(),a.getMonth()+n,1);
+  STV.d=iso(a);render();
+}
+function studioToday(){
+  var td=today0();
+  STV.d=iso(td<CYS[0][0]?CYS[0][0]:td);render();
+}
+function studioDayGrid(d,rooms){
+  var data=studioEventsFor(d),s="";
+  if(isClosed(d)&&!data.e.length&&!data.all.length){
+    return '<div class="empty" style="padding:10px 0">אין פעילות (סטודיו סגור)</div>';
+  }
+  s+='<div class="st-rooms">';
+  rooms.forEach(function(rk){s+='<div class="st-rhead">'+esc(HN[rk]||rk)+'</div>'});
+  data.e.forEach(function(ev){
+    var v=ev.v,isExt=v.venue==="ext";
+    s+='<div class="st-evspan"><b>🎉 אירוע (שני החדרים): '+esc(v.title)+'</b>'
+      +'<div class="meta">'+v.h+':00–'+v.e+':00 · '+esc(isExt?("מחוץ לסטודיו: "+v.place):"חוסם את שני החדרים בסטודיו")+(evPeople(v)?' · '+esc(evPeople(v)):'')+'</div></div>';
+  });
+  rooms.forEach(function(rk){
+    var items=data.all.filter(function(x){return x.hall===rk});
+    s+='<div class="st-rcol">';
+    if(!items.length)s+='<div class="st-empty">פנוי</div>';
+    else items.forEach(function(it){s+=studioCard(it)});
+    s+='</div>';
+  });
+  s+='</div>';
+  return s;
+}
+function studioCalHtml(){
+  var td=today0(),rooms=studioRooms();
+  if(!STV.d)STV.d=iso(td<CYS[0][0]?CYS[0][0]:td);
+  var a=pd(STV.d),r=studioRange(a),lbl;
+  if(STV.mode==="day")lbl="יום "+DAYS[a.getDay()]+" "+fd(a)+"."+a.getFullYear();
+  else if(STV.mode==="week")lbl=fd(r[0])+" – "+fd(r[1])+"."+r[1].getFullYear();
+  else lbl=HM[a.getMonth()]+" "+a.getFullYear();
+
+  var cg=0,cm=0,cp=0,ce=0;
+  for(var d=r[0];d<=r[1];d=addDays(d,1)){
+    var dt=studioEventsFor(d);
+    cg+=dt.g.filter(function(x){return !x.cancelled}).length;
+    cm+=dt.m.length;cp+=dt.p.length;ce+=dt.e.length;
+  }
+
+  var s=subtabs()+'<h2>לוח זמנים מרוכז — שני החדרים</h2>';
+  s+='<div class="chips" style="margin-bottom:10px">'+[["day","יום"],["week","שבוע"],["month","חודש"]].map(function(x){
+    return '<button data-stvm="'+x[0]+'" aria-pressed="'+(STV.mode===x[0])+'">'+x[1]+'</button>';
+  }).join("")+'</div>';
+  s+='<div class="row" style="align-items:center;margin:0 0 8px"><button class="go in" data-stvn="-1">הקודם</button><div style="flex:1.6;text-align:center"><b>'+lbl+'</b></div><button class="go in" data-stvn="1">הבא</button></div>';
+  s+='<div class="row" style="margin:0 0 10px"><button class="go in" data-stvtoday="1">היום</button></div>';
+  s+='<div class="note">'+cg+' קבוצתיים · '+cp+' פרטיים'+(cm?' · '+cm+' השלמה':'')+(ce?' · '+ce+' אירועים':'')+'</div>';
+
+  if(STV.mode==="month"){
+    var y=a.getFullYear(),m=a.getMonth(),f1=new Date(y,m,1),st=addDays(f1,-f1.getDay());
+    s+='<div class="mg">'+["א","ב","ג","ד","ה","ו","ש"].map(function(w){return '<div class="meta" style="text-align:center">'+w+'</div>'}).join("");
+    for(var i=0;i<42;i++){
+      var dd=addDays(st,i);if(i>=35&&dd.getMonth()!==m)break;
+      var ddData=studioEventsFor(dd),n=ddData.g.filter(function(x){return !x.cancelled}).length+ddData.m.length+ddData.p.length+ddData.e.length;
+      s+='<button class="mc'+(dd.getMonth()!==m?' o':'')+(iso(dd)===iso(td)?' t':'')+'" data-stvd="'+iso(dd)+'" aria-label="'+dd.getDate()+' '+HM[dd.getMonth()]+', '+n+' פעילויות"><span>'+dd.getDate()+'</span>'+(n?'<b class="pill">'+n+'</b>':'')+'</button>';
+    }
+    s+='</div><div class="meta">לחיצה על יום פותחת את המבט היומי של שני החדרים.</div>';
+  }else{
+    for(var d2=r[0];d2<=r[1];d2=addDays(d2,1)){
+      var d2Data=studioEventsFor(d2);
+      if(STV.mode==="week"&&!d2Data.all.length&&!d2Data.e.length&&d2.getDay()>4)continue;
+      if(STV.mode==="week")s+='<h2>יום '+DAYS[d2.getDay()]+' '+fd(d2)+'</h2>';
+      s+=studioDayGrid(d2,rooms);
+    }
+  }
+  return s;
+}
 var VEN={large:"אולם גדול בסטודיו",small:"אולם קטן בסטודיו",ext:"מחוץ לסטודיו"},EVF=null;
 function today0(){return new Date(new Date().setHours(0,0,0,0))}
 function r5(x){return Math.round(x/5)*5}
@@ -2313,6 +2433,7 @@ function render0(){
   if((itab==="admin"||itab==="ev"||itab==="set"||itab==="fin")&&!isAdmin())itab="cal";
   if(tab==="inst"&&itab==="ev"&&isAdmin()){$("main").innerHTML=evAdminHtml();return}
   if(tab==="inst"&&itab==="cal"){$("main").innerHTML=calHtml();return}
+  if(tab==="inst"&&itab==="studio"){$("main").innerHTML=studioCalHtml();return}
   if(tab==="inst"&&itab==="st"){$("main").innerHTML=statsHtml();return}
   if(tab==="inst"&&itab==="stu"){$("main").innerHTML=stuHtml();return}
   if(tab==="inst"&&itab==="msg"){$("main").innerHTML=msgHtml();return}
@@ -2453,6 +2574,10 @@ document.addEventListener("click",function(e){
   else if(D.cn){calNav(+D.cn)}
   else if(D.ctoday){calToday()}
   else if(D.cd){CV.mode="day";CV.d=D.cd;render()}
+  else if(D.stvm){STV.mode=D.stvm;render()}
+  else if(D.stvn){studioNav(+D.stvn)}
+  else if(D.stvtoday){studioToday()}
+  else if(D.stvd){STV.mode="day";STV.d=D.stvd;render()}
   else if(D.esave){saveEdit()}
   else if(D.ecode){editCode()}
   else if(D.estu){ADJF=null;LVF=null;loadEF(D.estu,"staff");render();var sd=$("stu_detail");if(sd)sd.scrollIntoView({behavior:"smooth",block:"nearest"})}
