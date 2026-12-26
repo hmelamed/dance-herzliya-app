@@ -2093,6 +2093,7 @@ function msgHandleImgFile(file){
   };
   r.readAsDataURL(file);
 }
+var MAIL_WEBHOOK_URL="https://script.google.com/macros/s/AKfycbxX6O-3thgl3_QOZZ-SP0IT346BxTbETY5dcQrRq1_adDFs99ZGbQfk363wrSDjf0qq/exec";
 async function msgSendTest(){
   var ed=$("msg_ed");if(ed)MSG.html=ed.innerHTML;
   var to=(MSG.testEmail||"").trim().toLowerCase();
@@ -2105,24 +2106,21 @@ async function msgSendTest(){
   var htmlOut=msgApplyVars(MSG.html,sampleName);
   var textOut=msgApplyVars(msgPlainText(MSG.html),sampleName);
   var selCnt=msgSelected(msgFiltered()).length;
-  var sentViaServer=false;
-  if(sbClient&&sbClient.functions){
-    try{
-      var fnRes=await sbClient.functions.invoke("send-test-email",{body:{to:to,subject:subjOut,html:htmlOut,text:textOut}});
-      if(!fnRes.error)sentViaServer=true;
-    }catch(e){}
-  }
-  MSG.log.unshift({to:to,subj:subjOut,at:Date.now(),cnt:selCnt});
-  msgSaveLog();
-  if(sentViaServer){
-    MSG.ok="מייל הניסיון נשלח בהצלחה אל "+to;
+  toast("שולח מייל ניסיון...");
+  try{
+    await fetch(MAIL_WEBHOOK_URL,{
+      method:"POST",
+      mode:"no-cors",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({to:to,subject:subjOut,html:htmlOut,text:textOut})
+    });
+    MSG.log.unshift({to:to,subj:subjOut,at:Date.now(),cnt:selCnt});
+    msgSaveLog();
+    MSG.ok="מייל הניסיון נשלח אוטומטית דרך Google Apps Script אל "+to+" (בדוק בתיבת הדואר או בספאם).";
     render();toast("מייל הניסיון נשלח");
-  }else{
-    try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([htmlOut],{type:"text/html"}),"text/plain":new Blob([textOut],{type:"text/plain"})})])}}catch(e){}
-    window.location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subjOut)+"&body="+encodeURIComponent(textOut);
-    MSG.ok="מייל הניסיון הוכן ונפתח בתוכנת המייל שלך אל "+to+" (הגרסה המעוצבת כולל תמונות הועתקה ללוח — אפשר להדביק ישירות בגוף המייל).";
-    MSG.showPrev=true;
-    render();toast("מייל הניסיון נפתח לשליחה");
+  }catch(e){
+    MSG.err="שגיאה בשליחה: "+(e.message||e);
+    render();
   }
 }
 
