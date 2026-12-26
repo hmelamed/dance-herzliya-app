@@ -120,15 +120,30 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 .st-y{background:#dff5ea;color:#0f6b3d}
 .st-n{background:#fde8e4;color:#a8331a}
 .st-p{background:var(--soft);color:var(--mute)}
-.st-rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.st-rhead{background:var(--soft);color:var(--ink);font-weight:700;font-size:13.5px;text-align:center;padding:6px 8px;border-radius:10px}
-.st-rcol{display:flex;flex-direction:column;gap:6px;min-width:0}
-.st-evspan{grid-column:1 / -1;background:color-mix(in srgb,#b8336a 12%,var(--card));border:1.5px solid #b8336a;border-inline-start:5px solid #b8336a;border-radius:12px;padding:10px 12px}
-.st-card{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--sc,var(--btn));border-radius:10px;padding:8px 9px;font-size:13px;line-height:1.35}
-.st-card.canc{opacity:.55;text-decoration:line-through}
-.st-card .st-t{font-weight:800;color:var(--btn);font-variant-numeric:tabular-nums;margin-inline-end:4px}
-.st-card .st-m{color:var(--mute);font-size:12px;margin-top:2px}
-.st-empty{border:1px dashed var(--line);border-radius:10px;padding:10px 6px;text-align:center;color:var(--mute);font-size:12.5px}
+.gc-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.gc-grid{display:grid;grid-template-columns:52px repeat(var(--gc-days,5),minmax(150px,1fr));min-width:calc(52px + var(--gc-days,5) * 150px)}
+.gc-corner{position:sticky;right:0;z-index:3;background:var(--soft);border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+.gc-dhead{background:var(--soft);border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);text-align:center;padding:6px 4px;font-size:13px}
+.gc-dhead:last-child{border-inline-end:0}
+.gc-dhead.today{background:color-mix(in srgb,var(--btn) 16%,var(--soft));color:var(--btn)}
+.gc-dhead b{display:block;font-size:14px}
+.gc-rsub{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:4px;font-size:11px;color:var(--mute);font-weight:500}
+.gc-rsub span{background:var(--card);border-radius:4px;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-tcol{position:sticky;right:0;z-index:2;background:var(--card);border-inline-end:1px solid var(--line)}
+.gc-thour{height:56px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--mute);text-align:center;padding-top:4px;font-variant-numeric:tabular-nums}
+.gc-dcol{position:relative;border-inline-end:1px solid var(--line);min-height:var(--gc-h,728px)}
+.gc-dcol:last-child{border-inline-end:0}
+.gc-dcol.closed{background:repeating-linear-gradient(-45deg,transparent,transparent 8px,color-mix(in srgb,var(--mute) 8%,transparent) 8px,color-mix(in srgb,var(--mute) 8%,transparent) 16px)}
+.gc-slot{height:56px;border-bottom:1px solid var(--line);position:relative}
+.gc-slot::after{content:"";position:absolute;inset:0 50% 0 auto;border-inline-start:1px dashed var(--line);opacity:.6;pointer-events:none}
+.gc-ev{position:absolute;border-radius:6px;padding:3px 5px;font-size:11.5px;line-height:1.25;overflow:hidden;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--sc,var(--btn)) 40%,var(--line));border-inline-start:3.5px solid var(--sc,var(--btn));background:color-mix(in srgb,var(--sc,var(--btn)) 14%,var(--card));color:var(--ink);z-index:1}
+.gc-ev.canc{opacity:.5;text-decoration:line-through}
+.gc-ev.r0{right:2px;width:calc(50% - 3px)}
+.gc-ev.r1{left:2px;width:calc(50% - 3px)}
+.gc-ev.full{right:2px;left:2px;z-index:2;border-color:#b8336a;border-inline-start:4px solid #b8336a;background:color-mix(in srgb,#b8336a 18%,var(--card))}
+.gc-ev b{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-ev span{display:block;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-wide{max-width:1100px!important}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2028,25 +2043,18 @@ function studioEventsFor(d){
   if(inCycle(d)&&!isClosed(d)){
     C.forEach(function(c){
       if(c.day===d.getDay()&&isCourseActiveOn(c,d)){
-        g.push({h:c.h,kind:"g",hall:c.hall||"large",c:c,cancelled:isCancelled(c,d)});
+        g.push({h:c.h,dur:1,kind:"g",hall:c.hall||"large",c:c,cancelled:isCancelled(c,d)});
       }
     });
   }
-  MK.forEach(function(x){if(x.d===k)m.push({h:x.h,kind:"m",hall:x.hall||"large",c:cl(x.cid),t:x.t})});
-  PL.forEach(function(x){if(x.date===k)p.push({h:x.h,kind:"p",hall:x.hall||"small",x:x})});
-  EVS.forEach(function(v){if(v.date===k)e.push({h:v.h,kind:"v",v:v})});
+  MK.forEach(function(x){if(x.d===k)m.push({h:x.h,dur:1,kind:"m",hall:x.hall||"large",c:cl(x.cid),t:x.t})});
+  PL.forEach(function(x){if(x.date===k)p.push({h:x.h,dur:1,kind:"p",hall:x.hall||"small",x:x})});
+  EVS.forEach(function(v){if(v.date===k)e.push({h:v.h,dur:Math.max(1,(v.e||v.h+1)-v.h),kind:"v",v:v})});
   g.sort(function(a,b){return a.h-b.h});
   m.sort(function(a,b){return a.h-b.h});
   p.sort(function(a,b){return a.h-b.h});
   e.sort(function(a,b){return a.h-b.h});
   return{g:g,m:m,p:p,e:e,all:g.concat(m,p).sort(function(a,b){return a.h-b.h})};
-}
-function studioCard(item){
-  var col,ti,mt;
-  if(item.kind==="g"){col=SC[item.c.k];ti=title(item.c);mt=tchr(item.c)+(item.cancelled?" · בוטל":"")}
-  else if(item.kind==="m"){col="#d99a00";ti="השלמה: "+title(item.c);mt=whoName(item.t)}
-  else{col="#7a4fb5";ti="פרטי: "+item.x.type;mt=whoName(item.x.t)+" · "+item.x.names.join(", ")}
-  return '<div class="st-card'+(item.cancelled?' canc':'')+'" style="--sc:'+col+'"><span class="st-t">'+item.h+':00</span><b>'+esc(ti)+'</b><div class="st-m">'+esc(mt)+'</div></div>';
 }
 function studioRange(a){
   if(STV.mode==="day")return[a,a];
@@ -2064,30 +2072,25 @@ function studioToday(){
   var td=today0();
   STV.d=iso(td<CYS[0][0]?CYS[0][0]:td);render();
 }
-function studioDayGrid(d,rooms){
-  var data=studioEventsFor(d),s="";
-  if(isClosed(d)&&!data.e.length&&!data.all.length){
-    return '<div class="empty" style="padding:10px 0">אין פעילות (סטודיו סגור)</div>';
+function studioEvBlock(item,startH,rowH,rooms){
+  var top=Math.max(0,(item.h-startH)*rowH)+2;
+  var ht=Math.max(24,(item.dur||1)*rowH-4);
+  if(item.kind==="v"){
+    var v=item.v,isExt=v.venue==="ext";
+    return '<div class="gc-ev full" style="top:'+top+'px;height:'+ht+'px" title="'+esc(v.title+' ('+v.h+':00–'+v.e+':00)')+'">'
+      +'<b>🎉 '+esc(v.title)+'</b>'
+      +'<span>'+v.h+':00–'+v.e+':00 · '+(isExt?esc(v.place):"שני החדרים")+'</span></div>';
   }
-  s+='<div class="st-rooms">';
-  rooms.forEach(function(rk){s+='<div class="st-rhead">'+esc(HN[rk]||rk)+'</div>'});
-  data.e.forEach(function(ev){
-    var v=ev.v,isExt=v.venue==="ext";
-    s+='<div class="st-evspan"><b>🎉 אירוע (שני החדרים): '+esc(v.title)+'</b>'
-      +'<div class="meta">'+v.h+':00–'+v.e+':00 · '+esc(isExt?("מחוץ לסטודיו: "+v.place):"חוסם את שני החדרים בסטודיו")+(evPeople(v)?' · '+esc(evPeople(v)):'')+'</div></div>';
-  });
-  rooms.forEach(function(rk){
-    var items=data.all.filter(function(x){return x.hall===rk});
-    s+='<div class="st-rcol">';
-    if(!items.length)s+='<div class="st-empty">פנוי</div>';
-    else items.forEach(function(it){s+=studioCard(it)});
-    s+='</div>';
-  });
-  s+='</div>';
-  return s;
+  var rIdx=rooms.indexOf(item.hall);if(rIdx<0)rIdx=0;
+  var col,ti,mt;
+  if(item.kind==="g"){col=SC[item.c.k];ti=title(item.c);mt=tchr(item.c)+(item.cancelled?" · בוטל":"")}
+  else if(item.kind==="m"){col="#d99a00";ti="השלמה: "+title(item.c);mt=whoName(item.t)}
+  else{col="#7a4fb5";ti="פרטי: "+item.x.type;mt=whoName(item.x.t)+" · "+item.x.names.join(", ")}
+  return '<div class="gc-ev r'+rIdx+(item.cancelled?' canc':'')+'" style="--sc:'+col+';top:'+top+'px;height:'+ht+'px" title="'+esc(item.h+':00 '+ti+' — '+mt)+'">'
+    +'<b>'+esc(ti)+'</b><span>'+item.h+':00 · '+esc(mt)+'</span></div>';
 }
 function studioCalHtml(){
-  var td=today0(),rooms=studioRooms();
+  var td=today0(),rooms=studioRooms(),rowH=56;
   if(!STV.d)STV.d=iso(td<CYS[0][0]?CYS[0][0]:td);
   var a=pd(STV.d),r=studioRange(a),lbl;
   if(STV.mode==="day")lbl="יום "+DAYS[a.getDay()]+" "+fd(a)+"."+a.getFullYear();
@@ -2118,14 +2121,40 @@ function studioCalHtml(){
       s+='<button class="mc'+(dd.getMonth()!==m?' o':'')+(iso(dd)===iso(td)?' t':'')+'" data-stvd="'+iso(dd)+'" aria-label="'+dd.getDate()+' '+HM[dd.getMonth()]+', '+n+' פעילויות"><span>'+dd.getDate()+'</span>'+(n?'<b class="pill">'+n+'</b>':'')+'</button>';
     }
     s+='</div><div class="meta">לחיצה על יום פותחת את המבט היומי של שני החדרים.</div>';
-  }else{
-    for(var d2=r[0];d2<=r[1];d2=addDays(d2,1)){
-      var d2Data=studioEventsFor(d2);
-      if(STV.mode==="week"&&!d2Data.all.length&&!d2Data.e.length&&d2.getDay()>4)continue;
-      if(STV.mode==="week")s+='<h2>יום '+DAYS[d2.getDay()]+' '+fd(d2)+'</h2>';
-      s+=studioDayGrid(d2,rooms);
-    }
+    return s;
   }
+
+  var daysList=[];
+  for(var d2=r[0];d2<=r[1];d2=addDays(d2,1)){
+    var d2Data=studioEventsFor(d2);
+    if(STV.mode==="week"&&d2.getDay()>4&&!d2Data.all.length&&!d2Data.e.length)continue;
+    daysList.push({d:d2,data:d2Data});
+  }
+  var startH=HOURS_CFG.start||9,endH=HOURS_CFG.end||22;
+  if(startH>16&&daysList.every(function(x){return !x.data.all.length&&!x.data.e.length}))startH=16;
+  var hours=[];for(var h=startH;h<=endH;h++)hours.push(h);
+  var totalH=hours.length*rowH;
+
+  s+='<div class="gc-wrap"><div class="gc-grid" style="--gc-days:'+daysList.length+';--gc-h:'+totalH+'px">';
+  s+='<div class="gc-corner"></div>';
+  daysList.forEach(function(item){
+    var isTd=iso(item.d)===iso(td);
+    s+='<div class="gc-dhead'+(isTd?' today':'')+'"><b>'+DAYS[item.d.getDay()]+' '+fd(item.d)+'</b>'
+      +'<div class="gc-rsub"><span>'+esc(HN[rooms[0]]||rooms[0])+'</span><span>'+esc(HN[rooms[1]]||rooms[1])+'</span></div></div>';
+  });
+  s+='<div class="gc-tcol">';
+  hours.forEach(function(h){s+='<div class="gc-thour">'+h+':00</div>'});
+  s+='</div>';
+  daysList.forEach(function(item){
+    var clDay=isClosed(item.d)&&!item.data.e.length;
+    s+='<div class="gc-dcol'+(clDay?' closed':'')+'">';
+    hours.forEach(function(){s+='<div class="gc-slot"></div>'});
+    item.data.all.forEach(function(ev){s+=studioEvBlock(ev,startH,rowH,rooms)});
+    item.data.e.forEach(function(ev){s+=studioEvBlock(ev,startH,rowH,rooms)});
+    s+='</div>';
+  });
+  s+='</div></div>';
+  if(STV.mode==="week")s+='<div class="meta">ניתן לגלול אופקית במסך צר. בכל יום מוצגים שני החדרים זה לצד זה, ואירוע נפרס על שניהם.</div>';
   return s;
 }
 var VEN={large:"אולם גדול בסטודיו",small:"אולם קטן בסטודיו",ext:"מחוץ לסטודיו"},EVF=null;
@@ -2433,7 +2462,8 @@ function render0(){
   if((itab==="admin"||itab==="ev"||itab==="set"||itab==="fin")&&!isAdmin())itab="cal";
   if(tab==="inst"&&itab==="ev"&&isAdmin()){$("main").innerHTML=evAdminHtml();return}
   if(tab==="inst"&&itab==="cal"){$("main").innerHTML=calHtml();return}
-  if(tab==="inst"&&itab==="studio"){$("main").innerHTML=studioCalHtml();return}
+  if(tab==="inst"&&itab==="studio"){$("main").classList.add("gc-wide");$("main").innerHTML=studioCalHtml();return}
+  $("main").classList.remove("gc-wide");
   if(tab==="inst"&&itab==="st"){$("main").innerHTML=statsHtml();return}
   if(tab==="inst"&&itab==="stu"){$("main").innerHTML=stuHtml();return}
   if(tab==="inst"&&itab==="msg"){$("main").innerHTML=msgHtml();return}
