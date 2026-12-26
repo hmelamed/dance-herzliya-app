@@ -237,7 +237,7 @@ function availHtml(){
   }
   return s+'</div>';
 }
-function whoName(id){return WHO.filter(function(x){return x[0]===id})[0][1].split(" ")[0]}
+function whoName(id){var f=WHO.filter(function(x){return x[0]===id})[0];return f?f[1].split(" ")[0]:(staffById[id]&&staffById[id].first_name)||"מדריך"}
 function pconf(){
   if(!pf.date)return "יש לבחור תאריך";var dt=pd(pf.date);pf.day=dt.getDay();
   if(ACTIVE_DAYS.indexOf(pf.day)===-1)return "הסטודיו סגור ביום זה";
@@ -571,7 +571,7 @@ async function sbLoadStaff(){
       var dt=new Date(p.starts_at),sk=staffKeyById[p.teacher_id]||me;
       var names=(p.note||"").split(",").map(function(s){return s.trim()}).filter(Boolean);
       var defTot=p.kind==="semi_private"?(Number(PRIV_PRICE.semi)||360):(Number(PRIV_PRICE.solo)||350);
-      return{dbId:p.id,date:iso(dt),day:dt.getDay(),h:dt.getHours(),hall:"small",t:sk,names:names.length?names:["משתתף"],mids:p.participant_ids||[],billing:p.billing_mode||"teacher",style:p.style_name||"",type:p.kind==="semi_private"?"חצי פרטי":"פרטי",total:(Number(p.total_price)>0)?Number(p.total_price):defTot};
+      var ph=(p.hall_id&&hallById[p.hall_id])||"small";return{dbId:p.id,date:iso(dt),day:dt.getDay(),h:dt.getHours(),hall:ph,t:sk,names:names.length?names:["משתתף"],mids:p.participant_ids||[],billing:p.billing_mode||"teacher",style:p.style_name||"",type:p.kind==="semi_private"?"חצי פרטי":"פרטי",total:(Number(p.total_price)>0)?Number(p.total_price):defTot};
     });
     if(isAdmin()){
       var [payRes,adjRes]=await Promise.all([
