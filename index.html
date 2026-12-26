@@ -144,6 +144,8 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 .gc-ev b{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc-ev span{display:block;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc-wide{max-width:1100px!important}
+.cal-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;width:100%}
+.cal-acts .go{flex:1;min-width:120px;font-size:13px;padding:7px 10px}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -233,7 +235,7 @@ function privHtml(){
   s+='</select></div><div class="meta">אולם</div><div class="chips" style="flex-wrap:wrap;margin:6px 0 10px">'+activeHallKeys().map(function(k){return '<button data-phall="'+k+'" aria-pressed="'+(pf.hall===k)+'">'+HN[k]+'</button>'}).join("")+'</div><div class="meta">מספר משתתפים</div><div class="chips" style="margin:6px 0 10px">'+[1,2,PRIV_PRICE.semiN||4].map(function(k){return '<button data-pn="'+k+'" aria-pressed="'+(pf.n===k)+'">'+k+'</button>'}).join("")+'</div>';
   for(var k=0;k<pf.n;k++)s+='<input type="text" id="pn'+k+'" placeholder="שם משתתף '+(k+1)+'" value="'+esc(pf.names[k])+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px">';
   s+='<div class="note">סוג השיעור: <b>'+i.t+'</b> · '+i.txt+'</div>'+(pf.err?'<div class="low" style="margin-bottom:8px">'+pf.err+'</div>':'')+'<button class="go" data-padd="1">קביעת שיעור</button></div>';
-  if(PL.length){s+='<h2>שיעורים פרטיים שנקבעו</h2>';PL.forEach(function(x,j){s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+DAYS[x.day]+' '+fd(pd(x.date))+' · '+x.type+' · '+x.total+' ₪</b><span class="meta">'+whoName(x.t)+' · '+HN[x.hall]+' · '+x.names.join(", ")+'</span></div><button class="go in" data-pdel="'+(j+1)+'">ביטול</button></div>'})}
+  if(PL.length){s+='<h2>שיעורים פרטיים שנקבעו</h2>';PL.forEach(function(x,j){s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+DAYS[x.day]+' '+fd(pd(x.date))+' · '+x.type+' · '+x.total+' ₪</b><span class="meta">'+whoName(x.t)+' · '+HN[x.hall]+' · '+x.names.join(", ")+'</span></div><button class="go in" data-pdel="'+(j+1)+'">ביטול</button>'+calButtonsHtml("priv",j)+'</div>'})}
   return s}
 var CYR=[],CL=[],XC=[],MK=[],EVS=[],CYS=[];
 function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -1017,7 +1019,7 @@ function adminHtml(){
   s+='<h2>ביטול שיעור בודד</h2><div class="box"><div class="meta">למשל מחלה של מדריך. מבטל שיעור אחד בתאריך מסוים.</div><select class="in" id="xf_cid" style="margin:6px 0 8px">'+cOpt(XF.cid)+'</select><div class="row" style="margin:0 0 8px"><input class="in" type="date" id="xf_d" value="'+esc(XF.d)+'" aria-label="תאריך השיעור"><select class="in" id="xf_r">'+XC_REASONS.map(function(o){return '<option'+(XF.r===o?' selected':'')+'>'+esc(o)+'</option>'}).join("")+'</select></div>'+(XF.err?'<div class="low" style="margin-bottom:8px">'+XF.err+'</div>':'')+'<button class="go" style="width:100%" data-xadd="1">ביטול השיעור</button></div>';
   XC.forEach(function(x,i){var c=cl(x.cid);s+='<div class="cls"><div class="info"><b>'+fd(pd(x.d))+' · '+title(c)+'</b><span class="meta">'+esc(x.r)+'</span></div><button class="go in" data-xdel="'+(i+1)+'">הסרה</button></div>'});
   s+='<h2>שיעורי השלמה</h2><div class="box"><div class="meta">קובעים ידנית קורס, תאריך, שעה, אולם ומדריך.</div><select class="in" id="mf_cid" style="margin:6px 0 8px">'+cOpt(MF.cid)+'</select><div class="row" style="margin:0 0 8px"><input class="in" type="date" id="mf_d" value="'+esc(MF.d)+'" aria-label="תאריך ההשלמה"><select class="in" id="mf_h">'+hourOpts(MF.h,1)+'</select></div><div class="row" style="margin:0 0 8px"><select class="in" id="mf_hall">'+activeHallKeys().map(function(k){return '<option value="'+k+'"'+(MF.hall===k?" selected":"")+'>'+esc(HN[k])+'</option>'}).join("")+'</select><select class="in" id="mf_t">'+WHO.map(function(x){return '<option value="'+x[0]+'"'+(MF.t===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select></div>'+(MF.err?'<div class="low" style="margin-bottom:8px">'+MF.err+'</div>':'')+'<button class="go" style="width:100%" data-madd="1">קביעת שיעור השלמה</button></div>';
-  MK.forEach(function(x,i){var c=cl(x.cid);s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+fd(pd(x.d))+' · '+title(c)+'</b><span class="meta">'+HN[x.hall]+' · '+whoName(x.t)+'</span></div><button class="go in" data-mdel="'+(i+1)+'">מחיקה</button></div>'});
+  MK.forEach(function(x,i){var c=cl(x.cid);s+='<div class="cls"><div class="time">'+x.h+':00</div><div class="info"><b>'+fd(pd(x.d))+' · '+title(c)+'</b><span class="meta">'+HN[x.hall]+' · '+whoName(x.t)+'</span></div><button class="go in" data-mdel="'+(i+1)+'">מחיקה</button>'+calButtonsHtml("makeup",i)+'</div>'});
   return s}
 var EF={},EP="",EC="",EE="",EV={pend:"",code:""};
 function memberById(id){
@@ -2032,6 +2034,122 @@ function calHtml(){
       if(!ev.length)s+='<div class="empty" style="padding:10px 0">אין שיעורים'+(isClosed(d2)?' (סגור)':'')+'</div>';
       else s+=ev.map(evCard).join("")}}
   return s}
+// ===== Student "Add to Calendar" helpers (Google Calendar + .ics) =====
+function calPad(n){return ("0"+n).slice(-2)}
+function calFmtUTC(d){return d.getUTCFullYear()+calPad(d.getUTCMonth()+1)+calPad(d.getUTCDate())+"T"+calPad(d.getUTCHours())+calPad(d.getUTCMinutes())+"00Z"}
+function calFmtLocal(d){return d.getFullYear()+calPad(d.getMonth()+1)+calPad(d.getDate())+"T"+calPad(d.getHours())+calPad(d.getMinutes())+"00"}
+function calEscIcs(s){return String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n")}
+function calNextOccurrence(weekday,hour){
+  var t=new Date(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  for(var i=0;i<14;i++){
+    if(d.getDay()===weekday&&!isClosed(d)){
+      var cand=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hour,0,0);
+      if(cand>t)return cand;
+    }
+    d=addDays(d,1);
+  }
+  var fallback=new Date(t.getFullYear(),t.getMonth(),t.getDate(),hour,0,0);
+  var diff=(weekday-fallback.getDay()+7)%7;if(diff===0&&fallback<=t)diff=7;
+  fallback.setDate(fallback.getDate()+diff);
+  return fallback;
+}
+function calCoursePayload(c){
+  var st=calNextOccurrence(c.day,c.h);
+  var en=new Date(st.getTime()+55*60000);
+  var ci=cyNow(),cyEnd=CYS[ci]?CYS[ci][1]:addDays(st,28);
+  var untilStr=cyEnd.getFullYear()+calPad(cyEnd.getMonth()+1)+calPad(cyEnd.getDate())+"T235959Z";
+  return{
+    title:"דאנס הרצליה — "+title(c),
+    loc:"דאנס הרצליה, "+HN[c.hall||"large"],
+    desc:"מדריך/ה: "+tchr(c)+"\nאולם: "+HN[c.hall||"large"]+(c.level?"\nרמה: "+c.level:""),
+    start:st,end:en,rrule:"FREQ=WEEKLY;UNTIL="+untilStr
+  };
+}
+function calEventPayload(v){
+  var d=pd(v.date);
+  var st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),v.h,0,0);
+  var en=new Date(d.getFullYear(),d.getMonth(),d.getDate(),v.e||v.h+2,0,0);
+  return{
+    title:"דאנס הרצליה — "+v.title,
+    loc:v.venue==="ext"?(v.place||"מחוץ לסטודיו"):("דאנס הרצליה, "+VEN[v.venue]),
+    desc:evPeople(v)||"אירוע בסטודיו דאנס הרצליה",
+    start:st,end:en,rrule:""
+  };
+}
+function calTrialPayload(c){
+  var d=nextTrial(c);if(!d)return null;
+  var st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),c.h,0,0);
+  var en=new Date(st.getTime()+55*60000);
+  return{
+    title:"שיעור ניסיון — "+title(c)+" (דאנס הרצליה)",
+    loc:"דאנס הרצליה, "+HN[c.hall||"large"],
+    desc:"שיעור ניסיון חינם\nמדריך/ה: "+tchr(c),
+    start:st,end:en,rrule:""
+  };
+}
+function calGoogleUrl(p){
+  var u="https://calendar.google.com/calendar/render?action=TEMPLATE"
+    +"&text="+encodeURIComponent(p.title)
+    +"&dates="+calFmtUTC(p.start)+"/"+calFmtUTC(p.end)
+    +"&details="+encodeURIComponent(p.desc)
+    +"&location="+encodeURIComponent(p.loc);
+  if(p.rrule)u+="&recur="+encodeURIComponent("RRULE:"+p.rrule);
+  return u;
+}
+function calDownloadIcs(p,filename){
+  var lines=[
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Dance Herzliya//HE",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    "UID:dh-"+Date.now()+"-"+Math.floor(Math.random()*10000)+"@danceherzliya",
+    "DTSTAMP:"+calFmtUTC(new Date()),
+    "DTSTART:"+calFmtUTC(p.start),
+    "DTEND:"+calFmtUTC(p.end),
+    "SUMMARY:"+calEscIcs(p.title),
+    "LOCATION:"+calEscIcs(p.loc),
+    "DESCRIPTION:"+calEscIcs(p.desc)
+  ];
+  if(p.rrule)lines.push("RRULE:"+p.rrule);
+  lines.push("END:VEVENT","END:VCALENDAR");
+  var blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=(filename||"dance-herzliya")+".ics";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  toast("קובץ היומן (.ics) הורד");
+}
+function calPrivPayload(x){
+  var d=pd(x.date);
+  var st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),x.h,0,0);
+  var en=new Date(st.getTime()+55*60000);
+  return{
+    title:"שיעור "+x.type+" — דאנס הרצליה ("+x.names.join(", ")+")",
+    loc:"דאנס הרצליה, "+HN[x.hall||"small"],
+    desc:"מדריך/ה: "+whoName(x.t)+"\nמשתתפים: "+x.names.join(", ")+"\nסכום: "+x.total+" ₪",
+    start:st,end:en,rrule:""
+  };
+}
+function calMakeupPayload(m){
+  var c=cl(m.cid);
+  var d=pd(m.d);
+  var st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),m.h,0,0);
+  var en=new Date(st.getTime()+55*60000);
+  return{
+    title:"שיעור השלמה — "+(c?title(c):"קורס")+" (דאנס הרצליה)",
+    loc:"דאנס הרצליה, "+HN[m.hall||"large"],
+    desc:"שיעור השלמה\nמדריך/ה: "+whoName(m.t),
+    start:st,end:en,rrule:""
+  };
+}
+function calButtonsHtml(type,id){
+  return '<div class="cal-acts">'
+    +'<button class="go in" data-calg="'+type+'|'+esc(id)+'">📅 Google Calendar</button>'
+    +'<button class="go in" data-cali="'+type+'|'+esc(id)+'">⬇️ הורדת .ics</button>'
+    +'</div>';
+}
 var STV={mode:"week",d:""};
 function studioRooms(){
   var ks=activeHallKeys().slice(0,2);
@@ -2232,14 +2350,14 @@ async function evReg(id){
   v.regs=v.regs||{};if(v.regs[cur])return;v.regs[cur]={p:pr.p,at:iso(today0()),tier:pr.i};render();toast("נרשמת לאירוע ("+pr.p+" ₪)")}
 function evBox(v){
   var d=pd(v.date),reg=cur&&v.regs&&v.regs[cur],pr=priceAt(v),s='<div class="box" style="border-inline-start:5px solid #b8336a"><b>🎉 '+esc(v.title)+'</b><div class="meta">'+DAYS[d.getDay()]+' '+fd(d)+' · '+v.h+':00–'+v.e+':00 · '+esc(evWhere(v))+'</div><div class="meta">'+esc(evPeople(v))+'</div>';
-  if(reg)s+='<div class="note" style="margin:8px 0 4px">נרשמת לאירוע. חויבת '+reg.p+' ₪</div>';
+  if(reg)s+='<div class="note" style="margin:8px 0 4px">נרשמת לאירוע. חויבת '+reg.p+' ₪</div>'+calButtonsHtml("event",v.id);
   else if(pr)s+='<div style="margin:8px 0 6px">המחיר כעת: <b>'+pr.p+' ₪</b>'+(pr.next?' · יעלה ל-'+pr.next.price+' ₪ ב-'+fd(pd(pr.next.from)):' · זה המחיר האחרון')+'</div><button class="go" data-evreg="'+v.id+'">הרשמה לאירוע</button>';
   else s+='<div class="meta" style="margin-top:6px">ההרשמה לאירוע לא פתוחה כעת</div>';
   return s+'<div class="meta" style="margin-top:6px">בזמן האירוע אין שיעורים בסטודיו.</div></div>'}
 function eventsNote(){var t0=today0();return EVS.filter(function(v){return v.invited&&pd(v.date)>=t0}).sort(function(a,b){return pd(a.date)-pd(b.date)}).slice(0,3).map(evBox).join("")}
 function eventsMine(){
   var u=cur?EVS.filter(function(v){return v.regs&&v.regs[cur]}):[];if(!u.length)return "";
-  return '<div class="box"><b>האירועים שלי</b>'+u.map(function(v){var d=pd(v.date);return '<div class="meta">🎉 '+esc(v.title)+' · '+fd(d)+' · '+v.h+':00 · שולם '+v.regs[cur].p+' ₪</div>'}).join("")+'</div>'}
+  return '<div class="box"><b>האירועים שלי</b>'+u.map(function(v){var d=pd(v.date);return '<div style="margin-top:6px"><div class="meta">🎉 '+esc(v.title)+' · '+fd(d)+' · '+v.h+':00 · שולם '+v.regs[cur].p+' ₪</div>'+calButtonsHtml("event",v.id)+'</div>'}).join("")+'</div>'}
 function evRemList(f){
   var d=f.date?pd(f.date):null,t0=today0(),n=Object.keys(U).length,reg=0,v=f.id?EVS.filter(function(x){return x.id===f.id})[0]:null;if(v)reg=Object.keys(v.regs||{}).length;
   if(!d||!f.rem.length)return '<div class="meta">לא הוגדרו תזכורות</div>';
@@ -2280,7 +2398,7 @@ function evAdminHtml(){
   s+='<button class="go" style="width:100%;margin-bottom:10px" data-evnew="1">אירוע חדש</button>';
   if(!EVS.length)return s+'<div class="empty">עדיין אין אירועים.</div><button class="go in" style="width:100%" data-evdemo="1">יצירת אירוע לדוגמה</button>';
   EVS.slice().sort(function(a,b){return pd(a.date)-pd(b.date)}).forEach(function(v){var d=pd(v.date);
-    s+='<div class="box" style="border-inline-start:5px solid #b8336a"><b>🎉 '+esc(v.title)+'</b><div class="meta">'+DAYS[d.getDay()]+' '+fd(d)+' · '+v.h+':00–'+v.e+':00 · '+esc(evWhere(v))+'</div><div class="meta">'+(v.invited?'הוזמנו':'טיוטה, ההזמנה טרם נשלחה')+' · נרשמו '+Object.keys(v.regs||{}).length+' · חיוב כולל '+evTotal(v)+' ₪</div><div class="row" style="margin-top:8px"><button class="go in" data-evedit="'+v.id+'">עריכה וניהול</button></div></div>'});
+    s+='<div class="box" style="border-inline-start:5px solid #b8336a"><b>🎉 '+esc(v.title)+'</b><div class="meta">'+DAYS[d.getDay()]+' '+fd(d)+' · '+v.h+':00–'+v.e+':00 · '+esc(evWhere(v))+'</div><div class="meta">'+(v.invited?'הוזמנו':'טיוטה, ההזמנה טרם נשלחה')+' · נרשמו '+Object.keys(v.regs||{}).length+' · חיוב כולל '+evTotal(v)+' ₪</div><div class="row" style="margin-top:8px"><button class="go in" data-evedit="'+v.id+'">עריכה וניהול</button></div>'+calButtonsHtml("event",v.id)+'</div>'});
   return s}
 var SS={c:-2},STNAMES={bl:"סלוניים ולטיניים",sa:"סלסה קובנית ורואדה",ws:"ווסט קוסט סווינג",li:"לינדי הופ",ta:"טנגו ארגנטינאי",ld:"לטין ליידיס"};
 function stRange(){var i=SS.c===-2?cyNow():SS.c;return i<0?[CYS[0][0],CYS[CYS.length-1][1],-1]:[CYS[i][0],CYS[i][1],i]}
@@ -2391,7 +2509,7 @@ function stClear(){
   Object.keys(U).forEach(function(k){if(U[k].demo){gone[k]=1;delete U[k]}});
   EVS.forEach(function(v){Object.keys(v.regs||{}).forEach(function(k){if(gone[k])delete v.regs[k]})});
   PL=PL.filter(function(x){return !x.demo});save();saveCfg();render();toast("נתוני הדוגמה נמחקו")}
-function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!ks.length)return "";return '<div class="box"><b>שיעורי ניסיון</b>'+ks.map(function(k){return '<div class="meta">'+(noBal(k)?"לטין ליידיס לנשים בלבד":ST[k])+' · '+u.trials[k].label+'</div>'}).join("")+'<div class="meta" style="margin-top:6px">להמשך ריקוד בסגנון יש להירשם לקורס מלא.</div></div>'}
+function trialsMine(){var u=U[cur],ks=u&&u.trials?Object.keys(u.trials):[];if(!ks.length)return "";return '<div class="box"><b>שיעורי ניסיון</b>'+ks.map(function(k){var t=u.trials[k],cid=t.cid||"";return '<div style="margin-top:6px"><div class="meta">'+(noBal(k)?"לטין ליידיס לנשים בלבד":ST[k])+' · '+t.label+'</div>'+(cid&&cl(cid)?calButtonsHtml("trial",cid):'')+'</div>'}).join("")+'<div class="meta" style="margin-top:6px">להמשך ריקוד בסגנון יש להירשם לקורס מלא.</div></div>'}
 function instEnrolledList(c){
   var out=[];
   Object.keys(U).forEach(function(p){
@@ -2496,7 +2614,7 @@ function render0(){
     mine.forEach(function(c){
       var r=reg[c.id],cf=r.conf||"";
       h+='<div class="cls" style="--sc:'+SC[c.k]+'"><span class="bdg" aria-hidden="true">'+SE[c.k]+'</span><div class="time">'+c.h+':00</div><div class="info"><b>'+title(c)+'</b><span class="meta">יום '+DAYS[c.day]+(r.role?" · "+RL[r.role]:"")+'</span></div><button class="go in" data-c="'+c.id+'">הרשמה</button>'+
-      '<div class="acts"><button class="go in'+(cf==="y"?" on":"")+'" data-cf="y|'+c.id+'">מגיע/ה</button><button class="go in'+(cf==="n"?" on":"")+'" data-cf="n|'+c.id+'">לא מגיע/ה</button></div></div>';
+      '<div class="acts"><button class="go in'+(cf==="y"?" on":"")+'" data-cf="y|'+c.id+'">מגיע/ה</button><button class="go in'+(cf==="n"?" on":"")+'" data-cf="n|'+c.id+'">לא מגיע/ה</button></div>'+calButtonsHtml("course",c.id)+'</div>';
     });
   }else if(tab==="auth"){h+=authHtml()}
   else if(tab==="prof"){
@@ -2563,7 +2681,7 @@ function openSheet(c,keepPre){
   pick=c;var mine=reg[c.id],k=c.k,known=rolef(k);
   if(!keepPre){prole=known||"";epre=1}
   var s='<h2>'+SE[c.k]+' '+title(c)+'</h2><div class="meta">יום '+DAYS[c.day]+', '+c.h+':00</div>';
-  if(mine){s+='<p>את/ה רשום/ה למחזור הזה. ביטול ההרשמה תקף מהמחזור הבא.</p><div class="row"><button class="go in" id="no">סגירה</button><button class="go wait" data-x="'+c.id+'">ביטול הרשמה</button></div>'}
+  if(mine){s+='<p>את/ה רשום/ה למחזור הזה. ביטול ההרשמה תקף מהמחזור הבא.</p>'+calButtonsHtml("course",c.id)+'<div class="row"><button class="go in" id="no">סגירה</button><button class="go wait" data-x="'+c.id+'">ביטול הרשמה</button></div>'}
   else{
     if(!noBal(k)){
       if(known)s+='<p>התפקיד שלך ב'+ST[k]+': <b>'+RL[known]+'</b> (משתנה בפרופיל)</p>';
@@ -2608,6 +2726,17 @@ document.addEventListener("click",function(e){
   else if(D.stvn){studioNav(+D.stvn)}
   else if(D.stvtoday){studioToday()}
   else if(D.stvd){STV.mode="day";STV.d=D.stvd;render()}
+  else if(D.calg||D.cali){
+    var isG=!!D.calg,parts=(D.calg||D.cali).split("|"),tp=parts[0],id=parts[1],pl=null,fn="dance-herzliya";
+    if(tp==="course"){var cc2=cl(id);if(cc2){pl=calCoursePayload(cc2);fn="course-"+id}}
+    else if(tp==="event"){var ev2=EVS.filter(function(x){return x.id===id})[0];if(ev2){pl=calEventPayload(ev2);fn="event-"+id}}
+    else if(tp==="trial"){var tc2=cl(id);if(tc2){pl=calTrialPayload(tc2);fn="trial-"+id}}
+    else if(tp==="priv"){var px=PL[+id];if(px){pl=calPrivPayload(px);fn="private-"+px.date}}
+    else if(tp==="makeup"){var mx=MK[+id];if(mx){pl=calMakeupPayload(mx);fn="makeup-"+mx.d}}
+    if(!pl){toast("לא נמצאו פרטי האירוע להוספה ליומן");return}
+    if(isG)window.open(calGoogleUrl(pl),"_blank","noopener");
+    else calDownloadIcs(pl,fn);
+  }
   else if(D.esave){saveEdit()}
   else if(D.ecode){editCode()}
   else if(D.estu){ADJF=null;LVF=null;loadEF(D.estu,"staff");render();var sd=$("stu_detail");if(sd)sd.scrollIntoView({behavior:"smooth",block:"nearest"})}
