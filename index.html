@@ -277,10 +277,12 @@ async function addPriv(){
     });
     if(res.error){pf.err="שגיאה בקביעת השיעור: "+res.error.message;return render()}
     dbId=res.data;
-    if(isAdmin()&&pf.billing==="studio"){await sbLoadStaff()}
+    var reloadedStaff=false;
+    if(isAdmin()&&pf.billing==="studio"){await sbLoadStaff();reloadedStaff=true}
   }
   pf.err="";var newLesson={dbId:dbId,date:pf.date,day:pf.day,h:pf.h,hall:pf.hall,t:me,names:names,mids:pf.mids.slice(),billing:pf.billing,style:pf.style||"",type:info.t,total:info.total};
-  PL.push(newLesson);
+  var alreadyInPL=reloadedStaff&&dbId&&PL.some(function(x){return x.dbId===dbId});
+  if(!alreadyInPL)PL.push(newLesson);
   pf.mids=[];pf.style="";pf.q="";render();toast(pf.billing==="studio"?"השיעור נקבע ונוצר חיוב אוטומטי בסטודיו":"השיעור נקבע (תשלום ישיר למדריך)");
   sendPrivateLessonEmail("booked",newLesson);
 }
@@ -2814,6 +2816,17 @@ function renderNav(){
   $("days").style.display=tab==="sched"?"flex":"none";
   $("days").innerHTML=ACTIVE_DAYS.map(function(i){return '<button role="tab" aria-selected="'+(i===day)+'" data-d="'+i+'">'+DAYS[i]+'</button>'}).join("");
 }
+function myCoursesForInst(){
+  if(isAdmin())return C;
+  var list=C.filter(function(c){return tids(c).indexOf(me)>-1});
+  return list.length?list:C;
+}
+function ensureInstSelection(){
+  var list=myCoursesForInst();
+  if(!list.length)return null;
+  if(!list.some(function(c){return c.id===inst}))inst=list[0].id;
+  return cl(inst)||list[0];
+}
 function render0(){
   renderNav();sbSave();var h="";
   if((itab==="admin"||itab==="ev"||itab==="set"||itab==="fin")&&!isAdmin())itab="cal";
@@ -2865,8 +2878,9 @@ function render0(){
       '<div class="meta">מתנדב/ת להשלמות ללא תשלום:</div><label class="v"><input type="checkbox" data-vl="'+k+'" '+(p.vl?"checked":"")+'> כמוביל/ה</label><label class="v"><input type="checkbox" data-vf="'+k+'" '+(p.vf?"checked":"")+'> כמובל/ת</label></div>';
     });
   }else{
-    var c=cl(inst);
-    h+=subtabs()+'<h2>מסך מדריך</h2><select id="sel" aria-label="בחירת שיעור">'+C.map(function(x){return '<option value="'+x.id+'"'+(x.id===inst?" selected":"")+'>'+DAYS[x.day]+" "+x.h+":00 · "+title(x)+'</option>'}).join("")+'</select>';
+    var instList=myCoursesForInst();
+    var c=ensureInstSelection();
+    h+=subtabs()+'<h2>ניהול שיעורים קבוצתיים</h2>'+(isAdmin()?'':'<div class="meta" style="margin:-4px 0 8px">מוצגים רק השיעורים שאת/ה מדריך/ה בהם.</div>')+'<select id="sel" aria-label="בחירת שיעור">'+instList.map(function(x){return '<option value="'+x.id+'"'+(x.id===c.id?" selected":"")+'>'+DAYS[x.day]+" "+x.h+":00 · "+title(x)+'</option>'}).join("")+'</select>';
     if(noBal(c.k)){h+='<div class="note">שיעור לנשים בלבד. אין צורך באיזון.</div>'}
     else{
       var r=roster(c),v=V[c.id],lk=r.lack==="L"?"מובילים":"מובלים";
@@ -2878,7 +2892,7 @@ function render0(){
       else h+=(canAct(c)?'':'<div class="note">רק '+tchr(c)+' או המנהלת יכולים לבקש מתנדבים לשיעור הזה.</div>')+'<button class="go" data-req="'+c.id+'"'+(r.need&&canAct(c)?"":" disabled")+'>בקשת '+(r.need||"")+' מתנדבים</button>';
     }
   }
-  if(tab==="inst"){h+=instRosterHtml(cl(inst));}$("main").innerHTML=h;
+  if(tab==="inst"){var curInst=ensureInstSelection();if(curInst)h+=instRosterHtml(curInst);}$("main").innerHTML=h;
 }
 var epre=1;
 function calcPrepayInfo(u,extraCourse,cycles){
