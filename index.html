@@ -282,6 +282,11 @@ label.v{display:inline-flex;align-items:center;gap:6px;margin-inline-end:12px;fo
 
 .cal-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;width:100%}
 .cal-acts .go{flex:1;min-width:110px;font-size:12px;padding:5px 8px}
+
+.dev-credit{position:fixed;bottom:calc(68px + env(safe-area-inset-bottom,0px));left:10px;font-size:11px;color:var(--mute);background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:2px 9px;z-index:13;pointer-events:none;backdrop-filter:blur(4px);letter-spacing:0.1px}
+.inst-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0}
+.inst-bar .mchips{margin:0;flex:1}
+.inst-chip-ro{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:12px;padding:4px 9px;border-radius:999px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -296,6 +301,7 @@ label.v{display:inline-flex;align-items:center;gap:6px;margin-inline-end:12px;fo
 <nav id="nav"></nav>
 <div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="dev-credit" id="dev_credit" dir="rtl">פותח ע״י חיים מלמד · גרסה 1.0</div>
 <script>
 var DAYS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"],ACTIVE_DAYS=[0,1,2,3,4],HOURS_CFG={start:9,end:22},CAP=20,VOLN=4;
 var ST={bl:"סלוניים ולטיניים",sa:"סלסה קובנית ורואדה",ws:"ווסט קוסט סווינג",li:"לינדי הופ",ta:"טנגו ארגנטינאי"};
@@ -2932,18 +2938,51 @@ function instRosterHtml(c){
   }
   var withEmail=all.filter(function(x){return x.u&&x.u.email&&x.u.id});
   var selCnt=withEmail.filter(function(x){return !RSVP_EXCL[c.id+"|"+x.u.id]}).length;
-  var s='<div class="row" style="align-items:center;margin:16px 0 8px;flex-wrap:wrap;gap:6px"><h2 style="flex:1;margin:0">רשימת תלמידים בשיעור ('+all.length+')</h2>'
-    +'<button class="go" style="font-size:13px;padding:7px 14px" data-rsvpsend="'+c.id+'"'+(selCnt?'':' disabled')+'>📧 שלח אישור הגעה ('+selCnt+')</button></div>';
-  if(nsTxt)s+='<div class="meta" style="margin:-6px 0 8px">'+HN[c.hall||"large"]+nsTxt+'</div>';
-  if(!all.length)return s+'<div class="empty" style="padding:18px 10px">עדיין אין תלמידים רשומים לשיעור זה.</div>';
-  s+='<div class="mchips">'
+
+  // 1. Heading: רשימת תלמידים בשיעור
+  var s='<h2 style="margin:12px 0 4px">רשימת תלמידים בשיעור ('+all.length+')</h2>';
+  // 2. Class info: אולם ותאריך (+ מדריך/ה)
+  s+='<div class="meta" style="margin:0 0 10px">'+HN[c.hall||"large"]+nsTxt+' · מדריך/ה: '+tchr(c)+'</div>';
+
+  // 3. First chips row: הכל / מגיעים / טרם ענו / לא מגיעים + button "שלח אישור הגעה" on the left
+  s+='<div class="inst-bar">'
+    +'<div class="mchips">'
     +'<button data-iflt="all" aria-pressed="'+(INST_FLT==="all")+'">הכול ('+all.length+')</button>'
     +'<button data-iflt="y" aria-pressed="'+(INST_FLT==="y")+'">✓ מגיעים ('+cy+')</button>'
     +'<button data-iflt="p" aria-pressed="'+(INST_FLT==="p")+'">⏳ טרם ענו ('+cp+')</button>'
     +'<button data-iflt="n" aria-pressed="'+(INST_FLT==="n")+'">✕ לא מגיעים ('+cn+')</button>'
+    +'</div>'
+    +'<button class="go" style="font-size:12.5px;padding:5px 12px" data-rsvpsend="'+c.id+'"'+(selCnt?'':' disabled')+'>📧 שלח אישור הגעה ('+selCnt+')</button>'
     +'</div>';
+
+  // 4. Second chips row: מובילים / מובלים / שניהם (without לא ענו) + button "בקשת מתנדבים" on the left
+  if(noBal(c.k)){
+    s+='<div class="note" style="margin:6px 0 10px">שיעור לנשים בלבד. אין צורך באיזון.</div>';
+  }else{
+    var r=roster(c),v=V[c.id],lk=r.lack==="L"?"מובילים":"מובלים";
+    var balNote=r.need>=2?('<span class="low">נדרשים עוד '+r.need+' '+lk+' לאיזון</span>'):(r.need===1?('פער קטן: חסר '+(r.lack==="L"?"מוביל":"מובל")+' אחד'):'הכיתה מאוזנת');
+    var volBtn="";
+    if(v&&v.got>=v.need){
+      volBtn='<span class="inst-chip-ro">✓ הפער נסגר ('+v.got+')</span>';
+    }else if(v){
+      volBtn='<button class="go in" style="font-size:12.5px;padding:5px 12px" data-sim="'+c.id+'">הדמיה: מתנדב אישר ('+v.got+'/'+v.need+')</button>';
+    }else{
+      volBtn='<button class="go" style="font-size:12.5px;padding:5px 12px" data-req="'+c.id+'"'+(r.need&&canAct(c)?"":" disabled")+'>בקשת '+(r.need||"")+' מתנדבים</button>';
+    }
+    s+='<div class="inst-bar">'
+      +'<div class="mchips">'
+      +'<span class="inst-chip-ro">🕺 מובילים ('+r.L+')</span>'
+      +'<span class="inst-chip-ro">💃 מובלים ('+r.F+')</span>'
+      +'<span class="inst-chip-ro">🔄 שניהם ('+r.X+')</span>'
+      +'</div>'
+      +volBtn
+      +'</div>'
+      +'<div class="meta" style="margin:0 0 8px">'+balNote+(!canAct(c)&&!v?' · רק '+tchr(c)+' או המנהלת יכולים לבקש מתנדבים':'')+'</div>';
+  }
+
+  if(!all.length)return s+'<div class="empty" style="padding:18px 10px">עדיין אין תלמידים רשומים לשיעור זה.</div>';
   if(withEmail.length){
-    s+='<div class="row" style="margin:0 0 8px;gap:6px"><button class="go in" style="font-size:12.5px;padding:4px 10px" data-rsvpsel="all|'+c.id+'">בחר הכול למייל</button><button class="go in" style="font-size:12.5px;padding:4px 10px" data-rsvpsel="none|'+c.id+'">נקה בחירה</button></div>';
+    s+='<div class="row" style="margin:4px 0 8px;gap:6px"><button class="go in" style="font-size:12.5px;padding:4px 10px" data-rsvpsel="all|'+c.id+'">בחר הכול למייל</button><button class="go in" style="font-size:12.5px;padding:4px 10px" data-rsvpsel="none|'+c.id+'">נקה בחירה</button></div>';
   }
   var list=all.filter(function(x){
     if(INST_FLT==="y")return x.conf==="y";
@@ -3043,18 +3082,9 @@ function render0(){
     var instList=myCoursesForInst();
     var c=ensureInstSelection();
     h+=subtabs()+'<h2>ניהול שיעורים קבוצתיים</h2>'+(isAdmin()?'':'<div class="meta" style="margin:-4px 0 8px">מוצגים רק השיעורים שאת/ה מדריך/ה בהם.</div>')+'<select id="sel" aria-label="בחירת שיעור">'+instList.map(function(x){return '<option value="'+x.id+'"'+(x.id===c.id?" selected":"")+'>'+DAYS[x.day]+" "+x.h+":00 · "+title(x)+'</option>'}).join("")+'</select>';
-    if(noBal(c.k)){h+='<div class="note">שיעור לנשים בלבד. אין צורך באיזון.</div>'}
-    else{
-      var r=roster(c),v=V[c.id],lk=r.lack==="L"?"מובילים":"מובלים";
-      h+='<div class="box"><div class="meta">מדריך/ה: '+tchr(c)+' · מאשרי הגעה</div><div class="grid"><div><b>'+r.L+'</b><span>מובילים</span></div><div><b>'+r.F+'</b><span>מובלים</span></div><div><b>'+r.X+'</b><span>שניהם</span></div><div><b>'+r.N+'</b><span>לא ענו</span></div></div>';
-      h+=r.need>=2?'<div class="low">נדרשים עוד '+r.need+' '+lk+' לאיזון</div>':r.need===1?'<div class="meta">פער קטן: חסר '+(r.lack==="L"?"מוביל":"מובל")+' אחד</div>':'<div class="meta">הכיתה מאוזנת</div>';
-      h+='</div>';
-      if(v&&v.got>=v.need)h+='<div class="note">הפער נסגר. '+v.got+' מתנדבים הצטרפו.</div>';
-      else if(v)h+='<div class="note">נשלחה בקשה ל-'+VOLN+' מתנדבים ('+lk+' ב'+ST[c.k]+'). אישרו: '+v.got+' מתוך '+v.need+'.</div><button class="go in" data-sim="'+c.id+'">הדמיה: מתנדב אישר</button>';
-      else h+=(canAct(c)?'':'<div class="note">רק '+tchr(c)+' או המנהלת יכולים לבקש מתנדבים לשיעור הזה.</div>')+'<button class="go" data-req="'+c.id+'"'+(r.need&&canAct(c)?"":" disabled")+'>בקשת '+(r.need||"")+' מתנדבים</button>';
-    }
+    if(c)h+=instRosterHtml(c);
   }
-  if(tab==="inst"){var curInst=ensureInstSelection();if(curInst)h+=instRosterHtml(curInst);}$("main").innerHTML=h;
+  $("main").innerHTML=h;
 }
 var epre=1;
 function calcPrepayInfo(u,extraCourse,cycles){
