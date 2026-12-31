@@ -765,9 +765,16 @@ function left(c){return (c.cap||CAP)-c.taken}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},2200)}
 function rolef(k){return prof[k]&&prof[k].role}
 function roster(c){
-  var N=c.i%4,T=c.taken-N,X=c.i%3,L=Math.round(T/2)+((c.i*7)%5-2);
-  L=Math.max(0,Math.min(L,T-X));var F=T-X-L;
-  var r=reg[c.id];if(r&&r.conf==="y"){var q=r.role;if(q==="L")L++;else if(q==="F")F++;else X++}
+  var list=instEnrolledList(c).filter(function(x){return !x.waitlisted});
+  var L=0,F=0,X=0,N=0;
+  list.forEach(function(x){
+    if(x.conf==="n")return;
+    if(!x.conf)N++;
+    var rl=x.role||(x.u&&x.u.prof&&x.u.prof[c.k]&&x.u.prof[c.k].role)||"";
+    if(rl==="L")L++;
+    else if(rl==="F")F++;
+    else if(rl==="B")X++;
+  });
   var gv=V[c.id]?V[c.id].got:0,vr=V[c.id]?V[c.id].vr:"";
   if(vr==="L")L+=gv;if(vr==="F")F+=gv;
   var d=L-F,need=Math.max(0,Math.abs(d)-X);
