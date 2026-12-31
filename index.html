@@ -301,7 +301,7 @@ label.v{display:inline-flex;align-items:center;gap:6px;margin-inline-end:12px;fo
 <nav id="nav"></nav>
 <div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="dev-credit" id="dev_credit" dir="rtl">פותח ע״י חיים מלמד · גרסה 1.0</div>
+<div class="dev-credit" id="dev_credit" dir="rtl">פותח ע״י חיים מלמד · גרסה 1.1</div>
 <script>
 var DAYS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"],ACTIVE_DAYS=[0,1,2,3,4],HOURS_CFG={start:9,end:22},CAP=20,VOLN=4;
 var ST={bl:"סלוניים ולטיניים",sa:"סלסה קובנית ורואדה",ws:"ווסט קוסט סווינג",li:"לינדי הופ",ta:"טנגו ארגנטינאי"};
@@ -2914,7 +2914,8 @@ function instEnrolledList(c){
   Object.keys(U).forEach(function(p){
     var u=U[p];if(!u||u.isStudent===false||u.status==="inactive"||u.status==="deleted"||!u.reg||!u.reg[c.id])return;
     var r=u.reg[c.id];
-    out.push({phone:p,u:u,role:r.role||"",conf:r.conf||"",waitlisted:!!r.waitlisted});
+    var profRole=(u.prof&&u.prof[c.k]&&u.prof[c.k].role)||"";
+    out.push({phone:p,u:u,role:profRole||r.role||"",conf:r.conf||"",waitlisted:!!r.waitlisted});
   });
   var ord={y:0,"":1,n:2};
   out.sort(function(a,b){
@@ -3350,15 +3351,29 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()
 document.addEventListener("input",function(e){if(e.target.dataset&&e.target.dataset.ildate)ilMask(e.target);var id=e.target.id||"",iv=ilVal(e.target),m=/^pn(\d)$/.exec(id);if(m)pf.names[+m[1]]=e.target.value;if(id.indexOf("a_")===0&&e.target.type!=="checkbox")A.f[id.slice(2)]=iv;if(id==="set_q"){SETQ=e.target.value;render();var el=$("set_q");if(el){el.focus();el.setSelectionRange(SETQ.length,SETQ.length)}}if(id==="stu_q"){STUQ=e.target.value;STU_PG=0;render();var el2=$("stu_q");if(el2){el2.focus();el2.setSelectionRange(STUQ.length,STUQ.length)}}if(id==="pq"){pf.q=e.target.value;render();var elp=$("pq");if(elp){elp.focus();elp.setSelectionRange(pf.q.length,pf.q.length)}}if(id.indexOf("ns_")===0&&NSF)NSF[id.slice(3)]=iv;if(id==="mf_q"){MSG.f.q=e.target.value;render();var el3=$("mf_q");if(el3){el3.focus();el3.setSelectionRange(MSG.f.q.length,MSG.f.q.length)}}if(id==="fin_q"){FIN.q=e.target.value;render();var el4=$("fin_q");if(el4){el4.focus();el4.setSelectionRange(FIN.q.length,FIN.q.length)}}if(id.indexOf("ff_")===0&&FIN.form)FIN.form[id.slice(3)]=iv;if(id==="adj_amt"&&ADJF)ADJF.amount=e.target.value;if(id==="adj_note"&&ADJF)ADJF.note=e.target.value;if(id==="lvf_cred"&&LVF)LVF.credit=e.target.value;if(id==="lvf_note"&&LVF)LVF.note=e.target.value;if(id==="msg_subj")MSG.subj=e.target.value;if(id==="msg_test_em")MSG.testEmail=e.target.value;if(id==="msg_ed")MSG.html=e.target.innerHTML;if(id==="cf_cap"&&CF)CF.cap=e.target.value;if(id==="stf_name"&&STF)STF.name=e.target.value;if(id==="stf_emoji"&&STF)STF.emoji=e.target.value;if(id==="stf_color"&&STF)STF.color=e.target.value;if(id==="hlf_name"&&HLF)HLF.name=e.target.value;if(id==="hlf_cap"&&HLF)HLF.capacity=e.target.value;if(id==="lv_newnum")LV_NEW.num=e.target.value;if(id==="lv_newlbl")LV_NEW.label=e.target.value;if(id==="avp_lbl")AV_NEW.label=e.target.value;if(id.indexOf("lv_lbl_")===0){var li=+id.slice(7);if(LEVELS_LIST[li])LEVELS_LIST[li].label=e.target.value}if(id==="cdel_d"&&CDEL)CDEL.d=iv;if(id.indexOf("cr_")===0)CR[id.slice(3)]=e.target.value;if(id==="e_code")EV.code=e.target.value;else if(id.indexOf("e_")===0)EF[id.slice(2)]=iv;if(id.indexOf("v_")===0||id.indexOf("vt_")===0)evSet(id,iv)});
 
 async function syncStyleRole(k){
-  if(!sbClient||!myMember||!styleIdMap[k])return;
   var p=prof[k]||{};
+  var newRole=p.role||"B";
+  // Keep local enrollments in sync with the updated profile role for this style
+  if(!noBal(k)){
+    C.forEach(function(c){
+      if(c.k===k&&reg[c.id]){reg[c.id].role=newRole}
+    });
+  }
+  if(!sbClient||!myMember||!styleIdMap[k])return;
   await sbClient.from("member_style_roles").upsert({
     member_id:myMember.id,
     style_id:styleIdMap[k],
-    role:ROLE_TO_DB[p.role]||"both",
+    role:ROLE_TO_DB[newRole]||"both",
     volunteer_leader:!!p.vl,
     volunteer_follower:!!p.vf
   },{onConflict:"member_id,style_id"});
+  // Also update active enrollments in Supabase for courses of this style
+  if(!noBal(k)){
+    var courseDbIds=C.filter(function(c){return c.k===k&&c.dbId}).map(function(c){return c.dbId});
+    if(courseDbIds.length){
+      await sbClient.from("enrollments").update({role:ROLE_TO_DB[newRole]||"both"}).eq("member_id",myMember.id).in("course_id",courseDbIds).is("end_cycle",null);
+    }
+  }
 }
 async function doEnroll(c){
   var w=left(c)<=0,k=c.k;
